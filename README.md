@@ -195,11 +195,13 @@ Resource-creation endpoints return DTOs with information clients need immediatel
 `204 No Content` when no response body is necessary.
 
 ## Testing
-Automated tests use JUnit 5, Mockito, and Spring's MVC test support. Coverage focuses on service behavior, controller 
-request handling, and DTO validation. Resolve could benefit from more testing in terms of both breadth and depth.
+Automated tests use JUnit 5, Mockito, and Spring's MVC test support. Coverage focuses on selected service behavior, 
+controller request handling, and DTO validation. Manual API testing with Postman complements these tests, including 
+authentication, authorization, cache behavior, messaging, and error scenarios.
 
-Manual API testing with Postman complements automated tests, including authentication, authorization, cache behavior, 
-messaging, and error scenarios.
+Since I've developed Resolve as a means to explore new technologies and architectural patterns, I've prioritized  
+implementation over comprehensive automated test coverage. This is a deliberate scope decision, and Resolve would 
+benefit from more extensive unit, integration, and end-to-end testing.
 
 ## Running Locally
 
