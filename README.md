@@ -25,7 +25,7 @@ architecture, microservices, REST API design, JPA, transactions, MySQL, Docker, 
 - View only customer-visible messages; internal staff notes remain private.
 
 ### Support Agents
-- Browse their organization's tickets with pagination and sorting.
+- Browse and search their organization's tickets with pagination and sorting.
 - View ticket conversations and status history, including internal notes.
 - Send public replies or save internal notes.
 - Update ticket status, assign tickets to agents in the same organization, and mark tickets as read.
@@ -95,12 +95,14 @@ Customer access tokens are supplied as query parameters on the ticket-access end
 ### Agent Ticket Endpoints
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/agent/tickets?page=0&size=20&sort=updatedAt,desc` | List organization tickets |
+| `GET` | `/api/agent/tickets` | List or search organization tickets |
 | `GET` | `/api/agent/tickets/{ticketId}` | Retrieve a ticket thread |
 | `POST` | `/api/agent/tickets/{ticketId}/messages` | Add a reply or internal note |
 | `PATCH` | `/api/agent/tickets/{ticketId}/status` | Change ticket status |
 | `PATCH` | `/api/agent/tickets/{ticketId}/assignedAgent` | Assign a staff member |
 | `PATCH` | `/api/agent/tickets/{ticketId}/read` | Mark ticket as read |
+
+Ticket listing supports optional `search`, `page`, `size`, and `sort` query parameters.
 
 ### Administration Endpoints
 | Method | Endpoint | Description |
@@ -238,7 +240,6 @@ Use the Prometheus and Grafana services defined in Compose to inspect applicatio
 
 ## Work in Progress
 - Frontend interface.
-- Agent user ability to search across organization-scoped tickets and messages.
 - Expose selected operations through an MCP server for agentic AI workflows.
 - Implement LLM chat assistance and organization-specific document knowledge retrieval using retrieval-augmented 
 generation (RAG).

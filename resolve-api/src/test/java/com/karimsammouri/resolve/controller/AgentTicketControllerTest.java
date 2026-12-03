@@ -115,7 +115,7 @@ public class AgentTicketControllerTest {
         Pageable pageable = PageRequest.of(0, 5);
         Page<AgentTicketSummaryResponse> page = new PageImpl<>(List.of(), pageable, 0);
 
-        when(agentTicketService.viewTickets(organizationId, pageable)).thenReturn(page);
+        when(agentTicketService.viewTickets(organizationId, null, pageable)).thenReturn(page);
 
         mockMvc.perform(get("/api/agent/tickets")
                         .with(user(principal))
@@ -128,7 +128,7 @@ public class AgentTicketControllerTest {
                 .andExpect(jsonPath("$.page.totalElements").value(0))
                 .andExpect(jsonPath("$.content").isEmpty());
 
-        verify(agentTicketService).viewTickets(organizationId, pageable);
+        verify(agentTicketService).viewTickets(organizationId, null, pageable);
     }
 
     @Test

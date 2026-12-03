@@ -175,7 +175,7 @@ public class AgentTicketServiceTest {
                 .thenReturn(ticketPage);
 
         Page<AgentTicketSummaryResponse> result =
-                agentTicketService.viewTickets(organizationId, pageable);
+                agentTicketService.viewTickets(organizationId, null, pageable);
         assertEquals(2, result.getContent().size());
         assertEquals(0, result.getNumber());
         assertEquals(2, result.getSize());

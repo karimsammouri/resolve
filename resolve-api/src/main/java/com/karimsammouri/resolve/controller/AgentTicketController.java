@@ -8,6 +8,7 @@ import com.karimsammouri.resolve.enums.TicketStatus;
 import com.karimsammouri.resolve.security.ResolveUserDetails;
 import com.karimsammouri.resolve.service.AgentTicketService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -31,8 +32,9 @@ public class AgentTicketController {
 
     @GetMapping("/tickets")
     public Page<AgentTicketSummaryResponse> viewTickets(@AuthenticationPrincipal ResolveUserDetails principal,
+                                                        @RequestParam(required = false) @Size(max = 100) String search,
                                                         Pageable pageable) {
-        return agentTicketService.viewTickets(principal.getOrganizationId(), pageable);
+        return agentTicketService.viewTickets(principal.getOrganizationId(), search, pageable);
     }
 
     @PostMapping("/tickets/{ticketId}/messages")

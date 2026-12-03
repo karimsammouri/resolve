@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 @Service
@@ -106,9 +107,20 @@ public class AgentTicketService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AgentTicketSummaryResponse> viewTickets(Long organizationId, Pageable pageable) {
-        // Retrieve and return tickets scoped to user's organization
-        Page<Ticket> tickets = ticketRepo.findByOrganization_Id(organizationId, pageable);
+    public Page<AgentTicketSummaryResponse> viewTickets(Long organizationId, String search, Pageable pageable) {
+        Page<Ticket> tickets;
+
+        // Retrieve tickets scoped to user's organization
+        if (search == null || search.isBlank()) {
+            tickets = ticketRepo.findByOrganization_Id(organizationId, pageable);
+        } else {
+            String normalizedSearch = search.trim()
+                    .toLowerCase(Locale.ROOT)
+                    .replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_");
+            tickets = ticketRepo.findByOrganization_IdAndSearch(organizationId, normalizedSearch, pageable);
+        }
 
         return tickets.map(ticket -> new AgentTicketSummaryResponse(
                 ticket.getId(),
