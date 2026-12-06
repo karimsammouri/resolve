@@ -8,6 +8,8 @@ import com.karimsammouri.resolve.service.AdminService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +31,11 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public Page<ViewUserResponse> viewUsers(@AuthenticationPrincipal ResolveUserDetails principal, Pageable pageable) {
+    public Page<ViewUserResponse> viewUsers(@AuthenticationPrincipal ResolveUserDetails principal,
+                                            @PageableDefault(
+                                                    size = 20,
+                                                    sort = {"name", "id"},
+                                                    direction = Sort.Direction.ASC) Pageable pageable) {
         return adminService.viewUsers(principal.getOrganizationId(), pageable);
     }
 

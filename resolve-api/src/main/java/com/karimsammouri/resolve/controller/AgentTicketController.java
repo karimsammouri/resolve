@@ -11,6 +11,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +35,10 @@ public class AgentTicketController {
     @GetMapping("/tickets")
     public Page<AgentTicketSummaryResponse> viewTickets(@AuthenticationPrincipal ResolveUserDetails principal,
                                                         @RequestParam(required = false) @Size(max = 100) String search,
-                                                        Pageable pageable) {
+                                                        @PageableDefault(
+                                                                size = 20,
+                                                                sort = {"updatedAt", "id"},
+                                                                direction = Sort.Direction.DESC) Pageable pageable) {
         return agentTicketService.viewTickets(principal.getOrganizationId(), search, pageable);
     }
 
