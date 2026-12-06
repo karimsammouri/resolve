@@ -12,6 +12,8 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      QDRANT_HOST: qdrant
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -21,6 +23,8 @@ services:
         condition: service_started
       rabbitmq:
         condition: service_healthy
+      qdrant:
+        condition: service_started
 
   resolve-email-service:
     profiles: [ "full" ]
@@ -74,6 +78,15 @@ services:
       retries: 10
       start_period: 20s
 
+  qdrant:
+    image: qdrant/qdrant:v1.18.0
+    container_name: resolve-qdrant
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - resolve-qdrant-data:/qdrant/storage
+
   prometheus:
     image: prom/prometheus:v3.16.0
     container_name: resolve-prometheus
@@ -102,3 +115,5 @@ volumes:
     name: resolve-prometheus-data
   resolve-grafana-data:
     name: resolve-grafana-data
+  resolve-qdrant-data:
+    name: resolve-qdrant-data
