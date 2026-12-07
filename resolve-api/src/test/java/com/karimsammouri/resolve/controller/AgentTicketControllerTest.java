@@ -15,10 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -112,7 +109,8 @@ public class AgentTicketControllerTest {
 
     @Test
     void viewTickets_withPagination_shouldReturnPage() throws Exception {
-        Pageable pageable = PageRequest.of(0, 5);
+        Pageable pageable = PageRequest.of(0, 5,
+                Sort.by(Sort.Direction.DESC, "updatedAt", "id"));
         Page<AgentTicketSummaryResponse> page = new PageImpl<>(List.of(), pageable, 0);
 
         when(agentTicketService.viewTickets(organizationId, null, pageable)).thenReturn(page);

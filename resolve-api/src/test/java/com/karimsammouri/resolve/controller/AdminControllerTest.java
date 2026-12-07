@@ -15,10 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -122,7 +119,8 @@ public class AdminControllerTest {
 
     @Test
     void viewUsers_withPagination_shouldReturnPage() throws Exception {
-        Pageable pageable = PageRequest.of(0, 5);
+        Pageable pageable = PageRequest.of(0, 5,
+                Sort.by(Sort.Direction.ASC, "name", "id"));
         Page<ViewUserResponse> page = new PageImpl<>(List.of(), pageable, 0);
 
         when(adminService.viewUsers(organizationId, pageable)).thenReturn(page);
