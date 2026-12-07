@@ -17,15 +17,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AdminService {
+public class AdminUserService {
     private final PasswordEncoder passwordEncoder;
 
     private final OrganizationRepository organizationRepo;
     private final UserRepository userRepo;
 
-    public AdminService(PasswordEncoder passwordEncoder,
-                        OrganizationRepository organizationRepo,
-                        UserRepository userRepo) {
+    public AdminUserService(PasswordEncoder passwordEncoder,
+                            OrganizationRepository organizationRepo,
+                            UserRepository userRepo) {
         this.passwordEncoder = passwordEncoder;
         this.organizationRepo = organizationRepo;
         this.userRepo = userRepo;

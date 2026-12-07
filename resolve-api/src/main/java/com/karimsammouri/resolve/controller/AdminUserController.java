@@ -4,7 +4,7 @@ import com.karimsammouri.resolve.dto.request.CreateUserRequest;
 import com.karimsammouri.resolve.dto.request.UpdateUserRequest;
 import com.karimsammouri.resolve.dto.response.ViewUserResponse;
 import com.karimsammouri.resolve.security.ResolveUserDetails;
-import com.karimsammouri.resolve.service.AdminService;
+import com.karimsammouri.resolve.service.AdminUserService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,18 +16,18 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin")
-public class AdminController {
-    private final AdminService adminService;
+public class AdminUserController {
+    private final AdminUserService adminUserService;
 
-    public AdminController(AdminService adminService) {
-        this.adminService = adminService;
+    public AdminUserController(AdminUserService adminUserService) {
+        this.adminUserService = adminUserService;
     }
 
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
     public ViewUserResponse createUser(@AuthenticationPrincipal ResolveUserDetails principal,
                                        @Valid @RequestBody CreateUserRequest request) {
-        return adminService.createUser(principal.getOrganizationId(), request);
+        return adminUserService.createUser(principal.getOrganizationId(), request);
     }
 
     @GetMapping("/users")
@@ -36,7 +36,7 @@ public class AdminController {
                                                     size = 20,
                                                     sort = {"name", "id"},
                                                     direction = Sort.Direction.ASC) Pageable pageable) {
-        return adminService.viewUsers(principal.getOrganizationId(), pageable);
+        return adminUserService.viewUsers(principal.getOrganizationId(), pageable);
     }
 
     @PatchMapping("/users/{userId}")
@@ -44,6 +44,6 @@ public class AdminController {
     public void updateUser(@PathVariable Long userId,
                            @AuthenticationPrincipal ResolveUserDetails principal,
                            @Valid @RequestBody UpdateUserRequest request) {
-        adminService.updateUser(userId, principal.getId(), principal.getOrganizationId(), request);
+        adminUserService.updateUser(userId, principal.getId(), principal.getOrganizationId(), request);
     }
 }

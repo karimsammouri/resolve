@@ -27,13 +27,13 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-public class AdminServiceTest {
+public class AdminUserServiceTest {
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
 
     private final OrganizationRepository organizationRepo = mock(OrganizationRepository.class);
     private final UserRepository userRepo = mock(UserRepository.class);
 
-    private final AdminService adminService = new AdminService(passwordEncoder, organizationRepo, userRepo);
+    private final AdminUserService adminUserService = new AdminUserService(passwordEncoder, organizationRepo, userRepo);
 
     private Long organizationId;
     private Organization organization;
@@ -68,7 +68,7 @@ public class AdminServiceTest {
         when(organizationRepo.getReferenceById(organizationId)).thenReturn(organization);
         when(passwordEncoder.encode(request.password())).thenReturn("encoded-password");
 
-        ViewUserResponse result = adminService.createUser(organizationId, request);
+        ViewUserResponse result = adminUserService.createUser(organizationId, request);
         assertEquals("Agent Smith", result.name());
         assertEquals("agent@acme.com", result.email());
 
@@ -94,7 +94,7 @@ public class AdminServiceTest {
 
         when(userRepo.existsByEmail(request.email())).thenReturn(true);
 
-        assertThrows(DuplicateResourceException.class, () -> adminService.createUser(organizationId, request));
+        assertThrows(DuplicateResourceException.class, () -> adminUserService.createUser(organizationId, request));
 
         verify(userRepo, never()).save(any(User.class));
     }
@@ -121,7 +121,7 @@ public class AdminServiceTest {
 
         when(userRepo.findByOrganization_Id(organizationId, pageable)).thenReturn(userPage);
 
-        Page<ViewUserResponse> result = adminService.viewUsers(organizationId, pageable);
+        Page<ViewUserResponse> result = adminUserService.viewUsers(organizationId, pageable);
         assertEquals(2, result.getContent().size());
         assertEquals(0, result.getNumber());
         assertEquals(2, result.getSize());
@@ -148,7 +148,7 @@ public class AdminServiceTest {
         Pageable pageable = PageRequest.of(0, 2);
         when(userRepo.findByOrganization_Id(organizationId, pageable)).thenReturn(Page.empty(pageable));
 
-        Page<ViewUserResponse> result = adminService.viewUsers(organizationId, pageable);
+        Page<ViewUserResponse> result = adminUserService.viewUsers(organizationId, pageable);
         assertTrue(result.isEmpty());
     }
 
@@ -173,7 +173,7 @@ public class AdminServiceTest {
                 UserRole.ADMINISTRATOR,
                 null);
 
-        adminService.updateUser(targetUserId, adminId, organizationId, request);
+        adminUserService.updateUser(targetUserId, adminId, organizationId, request);
 
         assertEquals("Admin Smith", user.getName());
         assertEquals("admin@acme.com", user.getEmail());
@@ -197,7 +197,7 @@ public class AdminServiceTest {
                 true);
 
         assertThrows(ResourceNotFoundException.class,
-                () -> adminService.updateUser(targetUserId, adminId, organizationId, request));
+                () -> adminUserService.updateUser(targetUserId, adminId, organizationId, request));
     }
 
     @Test
@@ -222,7 +222,7 @@ public class AdminServiceTest {
                 null);
 
         assertThrows(DuplicateResourceException.class,
-                () -> adminService.updateUser(targetUserId, adminId, organizationId, request));
+                () -> adminUserService.updateUser(targetUserId, adminId, organizationId, request));
         assertEquals("agent@acme.com", user.getEmail());
     }
 
@@ -238,7 +238,7 @@ public class AdminServiceTest {
                 false);
 
         assertThrows(ForbiddenOperationException.class,
-                () -> adminService.updateUser(adminId, adminId, organizationId, request));
+                () -> adminUserService.updateUser(adminId, adminId, organizationId, request));
 
         assertEquals("Admin Smith", admin.getName());
         assertEquals("admin@acme.com", admin.getEmail());

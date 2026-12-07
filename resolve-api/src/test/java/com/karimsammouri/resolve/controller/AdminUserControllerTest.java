@@ -9,7 +9,7 @@ import com.karimsammouri.resolve.enums.UserRole;
 import com.karimsammouri.resolve.exception.DuplicateResourceException;
 import com.karimsammouri.resolve.exception.ResourceNotFoundException;
 import com.karimsammouri.resolve.security.ResolveUserDetails;
-import com.karimsammouri.resolve.service.AdminService;
+import com.karimsammouri.resolve.service.AdminUserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +33,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @EnableWebSecurity
-@WebMvcTest(AdminController.class)
+@WebMvcTest(AdminUserController.class)
 @Import({SecurityConfig.class, SpringDataWebConfig.class})
-public class AdminControllerTest {
+public class AdminUserControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
@@ -43,7 +43,7 @@ public class AdminControllerTest {
     private ObjectMapper objectMapper;
 
     @MockitoBean
-    private AdminService adminService;
+    private AdminUserService adminUserService;
 
     private Long adminId;
     private Long organizationId;
@@ -76,7 +76,7 @@ public class AdminControllerTest {
                 true,
                 LocalDateTime.now());
 
-        when(adminService.createUser(organizationId, request)).thenReturn(response);
+        when(adminUserService.createUser(organizationId, request)).thenReturn(response);
 
         mockMvc.perform(post("/api/admin/users")
                         .with(user(principal))
@@ -91,7 +91,7 @@ public class AdminControllerTest {
                 .andExpect(jsonPath("$.role").value("AGENT"))
                 .andExpect(jsonPath("$.isEnabled").value(true));
 
-        verify(adminService).createUser(organizationId, request);
+        verify(adminUserService).createUser(organizationId, request);
     }
 
     @Test
@@ -102,7 +102,7 @@ public class AdminControllerTest {
                 "password123",
                 UserRole.AGENT);
 
-        when(adminService.createUser(organizationId, request))
+        when(adminUserService.createUser(organizationId, request))
                 .thenThrow(new DuplicateResourceException("Email already exists"));
 
         mockMvc.perform(post("/api/admin/users")
@@ -114,7 +114,7 @@ public class AdminControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.message").value("Email already exists"));
 
-        verify(adminService).createUser(organizationId, request);
+        verify(adminUserService).createUser(organizationId, request);
     }
 
     @Test
@@ -123,7 +123,7 @@ public class AdminControllerTest {
                 Sort.by(Sort.Direction.ASC, "name", "id"));
         Page<ViewUserResponse> page = new PageImpl<>(List.of(), pageable, 0);
 
-        when(adminService.viewUsers(organizationId, pageable)).thenReturn(page);
+        when(adminUserService.viewUsers(organizationId, pageable)).thenReturn(page);
 
         mockMvc.perform(get("/api/admin/users")
                         .with(user(principal))
@@ -136,7 +136,7 @@ public class AdminControllerTest {
                 .andExpect(jsonPath("$.page.totalElements").value(0))
                 .andExpect(jsonPath("$.content").isEmpty());
 
-        verify(adminService).viewUsers(organizationId, pageable);
+        verify(adminUserService).viewUsers(organizationId, pageable);
     }
 
     @Test
@@ -156,7 +156,7 @@ public class AdminControllerTest {
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        verify(adminService).updateUser(123L, adminId, organizationId, request);
+        verify(adminUserService).updateUser(123L, adminId, organizationId, request);
     }
 
     @Test
@@ -169,7 +169,7 @@ public class AdminControllerTest {
                 null);
 
         doThrow(new ResourceNotFoundException("User not found"))
-                .when(adminService).updateUser(999L, adminId, organizationId, request);
+                .when(adminUserService).updateUser(999L, adminId, organizationId, request);
 
         mockMvc.perform(patch("/api/admin/users/999")
                         .with(user(principal))
@@ -180,6 +180,6 @@ public class AdminControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.message").value("User not found"));
 
-        verify(adminService).updateUser(999L, adminId, organizationId, request);
+        verify(adminUserService).updateUser(999L, adminId, organizationId, request);
     }
 }
