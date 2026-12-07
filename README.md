@@ -201,7 +201,7 @@ Automated tests use JUnit 5, Mockito, and Spring's MVC test support. Coverage fo
 controller request handling, and DTO validation. Manual API testing with Postman complements these tests, including 
 authentication, authorization, cache behavior, messaging, and error scenarios.
 
-Since I've developed Resolve as a means to explore new technologies and architectural patterns, I've prioritized  
+Since I've developed Resolve as a means to explore new technologies and architectural patterns, I've prioritized 
 implementation over comprehensive automated test coverage. This is a deliberate scope decision, and Resolve would 
 benefit from more extensive unit, integration, and end-to-end testing.
 
