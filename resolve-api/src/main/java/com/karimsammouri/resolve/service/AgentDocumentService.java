@@ -10,10 +10,14 @@ import com.karimsammouri.resolve.exception.ResourceNotFoundException;
 import com.karimsammouri.resolve.repository.KnowledgeDocumentRepository;
 import com.karimsammouri.resolve.repository.OrganizationRepository;
 import com.karimsammouri.resolve.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -23,14 +27,19 @@ import java.util.Locale;
 @Service
 public class AgentDocumentService {
     private static final long MAX_FILE_SIZE = 1024 * 1024;
+    private static final Logger log = LoggerFactory.getLogger(AgentDocumentService.class);
+
+    private final KnowledgeBaseService knowledgeBaseService;
 
     private final KnowledgeDocumentRepository knowledgeDocumentRepo;
     private final OrganizationRepository organizationRepo;
     private final UserRepository userRepo;
 
-    public AgentDocumentService(KnowledgeDocumentRepository knowledgeDocumentRepo,
+    public AgentDocumentService(KnowledgeBaseService knowledgeBaseService,
+                                KnowledgeDocumentRepository knowledgeDocumentRepo,
                                 OrganizationRepository organizationRepo,
                                 UserRepository userRepo) {
+        this.knowledgeBaseService = knowledgeBaseService;
         this.knowledgeDocumentRepo = knowledgeDocumentRepo;
         this.organizationRepo = organizationRepo;
         this.userRepo = userRepo;
@@ -91,6 +100,24 @@ public class AgentDocumentService {
 
         knowledgeDocumentRepo.save(document);
 
+        // Register compensating Qdrant cleanup on transaction rollback
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    try {
+                        knowledgeBaseService.deleteDocument(document.getId(), organizationId);
+                    } catch (Exception ex) {
+                        log.error("Failed to clean up vectors for rolled-back document #{} in organization #{}",
+                                document.getId(), organizationId, ex);
+                    }
+                }
+            }
+        });
+
+        // Index document in Qdrant
+        knowledgeBaseService.indexDocument(document);
+
         return new KnowledgeDocumentResponse(
                 document.getId(),
                 filename,
@@ -134,6 +161,11 @@ public class AgentDocumentService {
                 knowledgeDocumentRepo.findByIdAndOrganization_Id(documentId, organizationId)
                         .orElseThrow(() -> new ResourceNotFoundException("Document not found: #" + documentId));
 
+        // Delete document from MySQL
         knowledgeDocumentRepo.delete(knowledgeDocument);
+        knowledgeDocumentRepo.flush();
+
+        // Delete associated vectors from Qdrant
+        knowledgeBaseService.deleteDocument(documentId, organizationId);
     }
 }
