@@ -11,9 +11,7 @@ import com.karimsammouri.resolve.enums.TicketStatus;
 import com.karimsammouri.resolve.exception.InvalidTicketAccessException;
 import com.karimsammouri.resolve.exception.InvalidTicketStateException;
 import com.karimsammouri.resolve.exception.ResourceNotFoundException;
-import com.karimsammouri.resolve.messaging.EmailNotification;
-import com.karimsammouri.resolve.messaging.EmailNotificationPublisher;
-import com.karimsammouri.resolve.messaging.EmailNotificationType;
+import com.karimsammouri.resolve.messaging.*;
 import com.karimsammouri.resolve.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,6 +26,7 @@ import java.util.List;
 public class PublicTicketService {
     private final String baseUrl;
 
+    private final AiResponsePublisher aiResponsePublisher;
     private final EmailNotificationPublisher emailPublisher;
 
     private final TokenService tokenService;
@@ -40,6 +39,7 @@ public class PublicTicketService {
     private final CustomerTicketAccessRepository ticketAccessRepo;
 
     public PublicTicketService(@Value("${resolve.app.base-url}") String baseUrl,
+                               AiResponsePublisher aiResponsePublisher,
                                EmailNotificationPublisher emailPublisher,
                                TokenService tokenService,
                                AgentTicketCacheService ticketCacheService,
@@ -49,6 +49,7 @@ public class PublicTicketService {
                                MessageRepository messageRepo,
                                CustomerTicketAccessRepository ticketAccessRepo) {
         this.baseUrl = baseUrl;
+        this.aiResponsePublisher = aiResponsePublisher;
         this.emailPublisher = emailPublisher;
         this.tokenService = tokenService;
         this.ticketCacheService = ticketCacheService;
@@ -87,11 +88,11 @@ public class PublicTicketService {
         CustomerTicketAccess ticketAccess = new CustomerTicketAccess(ticket, tokenHash);
         ticketAccessRepo.save(ticketAccess);
 
-        // Send confirmation email with access token if transaction commits
-        Long ticketId = ticket.getId();
+        // Publish confirmation email and AI response requests after successful commit
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
+                Long ticketId = ticket.getId();
                 String accessLink = baseUrl + "/api/public/tickets/" + ticketId + "?token=" + token;
 
                 EmailNotification notification = new EmailNotification(
@@ -100,10 +101,15 @@ public class PublicTicketService {
                         ticket.getCustomerName(),
                         ticketId,
                         ticket.getSubject(),
-                        accessLink
-                );
-
+                        accessLink);
                 emailPublisher.publish(notification);
+
+                AiResponseRequest aiResponseRequest = new AiResponseRequest(
+                        ticketId,
+                        organization.getId(),
+                        request.messageSubject(),
+                        request.messageBody());
+                aiResponsePublisher.publish(aiResponseRequest);
             }
         });
 

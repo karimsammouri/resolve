@@ -11,6 +11,7 @@ import com.karimsammouri.resolve.enums.TicketStatus;
 import com.karimsammouri.resolve.exception.InvalidTicketAccessException;
 import com.karimsammouri.resolve.exception.InvalidTicketStateException;
 import com.karimsammouri.resolve.exception.ResourceNotFoundException;
+import com.karimsammouri.resolve.messaging.AiResponsePublisher;
 import com.karimsammouri.resolve.messaging.EmailNotification;
 import com.karimsammouri.resolve.messaging.EmailNotificationPublisher;
 import com.karimsammouri.resolve.messaging.EmailNotificationType;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 public class PublicTicketServiceTest {
+    private final AiResponsePublisher aiResponsePublisher = mock(AiResponsePublisher.class);
     private final EmailNotificationPublisher emailPublisher = mock(EmailNotificationPublisher.class);
 
     private final TokenService tokenService = mock(TokenService.class);
@@ -43,6 +45,7 @@ public class PublicTicketServiceTest {
 
     private final PublicTicketService publicTicketService = new PublicTicketService(
             "http://localhost:8080",
+            aiResponsePublisher,
             emailPublisher,
             tokenService,
             ticketCacheService,

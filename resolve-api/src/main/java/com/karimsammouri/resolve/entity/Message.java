@@ -26,7 +26,7 @@ public class Message {
     @Column(nullable = false, updatable = false)
     private String senderName;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false, columnDefinition = "TEXT", updatable = false)
     private String body;
 
     @Column(nullable = false, updatable = false)
