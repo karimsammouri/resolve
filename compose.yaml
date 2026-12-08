@@ -19,8 +19,6 @@ services:
     depends_on:
       mysql:
         condition: service_started
-      redis:
-        condition: service_started
       rabbitmq:
         condition: service_healthy
       qdrant:
@@ -54,12 +52,6 @@ services:
     volumes:
       - resolve-mysql-data:/var/lib/mysql
 
-  redis:
-    image: redis:8-alpine
-    container_name: resolve-redis
-    ports:
-      - "127.0.0.1:6379:6379"
-
   rabbitmq:
     image: rabbitmq:4.4-management
     container_name: resolve-rabbitmq
@@ -87,6 +79,12 @@ services:
     volumes:
       - resolve-qdrant-data:/qdrant/storage
 
+  redis:
+    image: redis:8-alpine
+    container_name: resolve-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+
   prometheus:
     image: prom/prometheus:v3.16.0
     container_name: resolve-prometheus
@@ -103,8 +101,6 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - resolve-grafana-data:/var/lib/grafana
-    depends_on:
-      - prometheus
 
 volumes:
   resolve-mysql-data:

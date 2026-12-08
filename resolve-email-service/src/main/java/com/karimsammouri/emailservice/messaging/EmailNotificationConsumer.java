@@ -18,7 +18,7 @@ public class EmailNotificationConsumer {
 
     @RabbitListener(queues = "resolve.email.queue")
     public void consume(EmailNotification notification) {
-        log.info("Received RabbitMQ message: {}", notification);
+        log.info("Received {} notification for ticket #{}", notification.type(), notification.ticketId());
 
         switch(notification.type()) {
             case TICKET_CONFIRMATION -> emailService.sendTicketConfirmation(
@@ -36,5 +36,7 @@ public class EmailNotificationConsumer {
                     notification.ticketSubject()
             );
         }
+
+        log.info("Processed {} notification for ticket #{}", notification.type(), notification.ticketId());
     }
 }
