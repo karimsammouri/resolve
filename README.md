@@ -2,23 +2,25 @@
 
 **Resolve** is a multi-tenant customer-support REST API built with Spring Boot. It provides organization-scoped ticket
 management, role-based staff access, passwordless customer ticket access, asynchronous email notifications, and 
-operational monitoring.
+operational monitoring. It also generates automated initial ticket responses using retrieval-augmented generation (RAG) 
+with organization-specific knowledge base documents.
 
 This is a backend-focused portfolio project. The API is usable through HTTP clients such as Postman; a frontend is not 
 currently included.
 
 ## Motivation
 I built this REST API as a personal project to get hands-on with technologies that were new to me, including Spring 
-Boot, Spring MVC (Tomcat), Spring Data, Spring Security, RabbitMQ, Redis, Prometheus, and Grafana.
+Boot, Spring MVC (Tomcat), Spring Data, Spring Security, Spring AI, RabbitMQ, Redis, Qdrant, Prometheus, and Grafana.
 
-I also had the opportunity to use technologies and architectures I was already familiar with: Java, layered 
-architecture, microservices, REST API design, JPA, transactions, MySQL, Docker, and JUnit/Mockito.
+The project also builds on my existing experience with Java, layered architecture, microservices, REST API design, JPA, 
+transactions, MySQL, Docker, JUnit/Mockito, LLM integration, and retrieval-augmented generation (RAG).
 
 ## Features
 
 ### Customers
 - Submit support tickets to a specific organization using its URL slug.
 - Receive an email confirmation containing a ticket-access link and token.
+- Receive an automated initial response based on the organization's knowledge base if information is available.
 - View their ticket conversation and send follow-up messages without creating an account.
 - Receive notifications when a support agent replies to their ticket.
 - Continue a conversation until the ticket is archived. New messages on resolved tickets reopen them.
@@ -26,9 +28,10 @@ architecture, microservices, REST API design, JPA, transactions, MySQL, Docker, 
 
 ### Support Agents
 - Browse and search their organization's tickets with pagination and sorting.
-- View ticket conversations and status history, including internal notes.
+- View ticket conversations and status history, including internal notes and AI-generated responses.
 - Send public replies or save internal notes.
 - Update ticket status, assign tickets to agents in the same organization, and mark tickets as read.
+- Upload, browse, view, and delete knowledge base documents used to generate AI responses for their organization.
 - Retrieve individual ticket threads through a Redis cache, with MySQL as the source of truth.
 
 ### Administrators
@@ -41,8 +44,9 @@ architecture, microservices, REST API design, JPA, transactions, MySQL, Docker, 
 | --- | --- |
 | Language and Framework | Java 25, Spring Boot, Spring MVC, embedded Tomcat |
 | Persistence | MySQL, Spring Data JPA, Hibernate, transactions |
+| AI and Retrieval | Spring AI, `GPT-4.1 mini`, `text-embedding-3-small`, Qdrant, retrieval-augmented generation (RAG) |
 | Caching | Redis, Spring Data Redis, cache-aside pattern |
-| Messaging | RabbitMQ, Spring AMQP, durable queues, publisher confirms, retries, dead-letter queue |
+| Messaging | RabbitMQ, Spring AMQP, durable queues, publisher confirms, retries, dead-letter queues |
 | Notifications | Separate Spring Boot email service, JavaMailSender, Mailtrap SMTP |
 | Observability | Spring Boot Actuator, Prometheus, Grafana |
 | Infrastructure | Docker, Docker Compose |
@@ -51,20 +55,29 @@ architecture, microservices, REST API design, JPA, transactions, MySQL, Docker, 
 
 ## Architecture
 Resolve consists of two Spring Boot applications:
-- `resolve-api`: The primary REST API, responsible for authentication, authorization, ticket management, persistence, 
-caching, and publishing notification events.
+- `resolve-api`: The primary REST API, responsible for authentication, authorization, ticket management, knowledge base 
+management, persistence, caching, publishing asynchronous requests, and generating AI ticket responses.
 - `resolve-email-service`: A notification consumer that receives messages from RabbitMQ and sends email through 
 Mailtrap SMTP.
 
-MySQL stores application data, Redis caches agent-facing ticket details, and RabbitMQ decouples email delivery from the 
-request-response path. Prometheus collects application metrics exposed through Actuator, which can be visualized in 
-Grafana.
+MySQL stores application data and knowledge base documents, Redis caches agent-facing ticket details, and Qdrant stores 
+document embeddings for semantic retrieval. Spring AI integrates with OpenAI for embedding and AI response generation.
+
+RabbitMQ decouples email delivery and AI response generation from the request-response path. Email notifications are 
+consumed by `resolve-email-service`, while AI response requests are consumed asynchronously within `resolve-api`.
+
+Prometheus collects application metrics exposed through Actuator, which can be visualized in Grafana.
 
 ### High-Level System Diagram
 ![Resolve System Architecture](docs/system-architecture.svg)
 
+*Note: This diagram predates the AI ticket response feature and does not reflect the subsequent integration of Spring 
+AI, OpenAI, Qdrant, or the retrieval-augmented generation (RAG) workflow.*
+
 ### Data Model
 ![Resolve Database Schema](docs/database-schema.svg)
+*Note: This diagram predates the AI ticket response feature and does not reflect the addition of the 
+`KnowledgeDocument` entity.*
 
 Relationships are implemented with JPA/Hibernate and persisted in MySQL. Repository access is scoped to the 
 authenticated staff member's organization where applicable.
@@ -72,12 +85,15 @@ authenticated staff member's organization where applicable.
 ### Application Layers
 The API follows a layered architecture:
 - **Controllers** define endpoints, validate requests, and return response DTOs.
-- **Services** implement ticket workflows, authorization checks, transaction boundaries, and DTO mapping.
+- **Services** implement ticket workflows, knowledge base management, AI response generation, authorization checks, 
+transaction boundaries, and DTO mapping.
 - **Repositories** use Spring Data JPA to access relational data.
-- **Infrastructure components** handle security, caching, messaging, email delivery, and metrics.
+- **Infrastructure components** handle security, caching, messaging, vector storage, AI model integration, email 
+delivery, and metrics.
 
-Key services include `PublicTicketService`, `AgentTicketService`, `AdminService`, `TokenService`, and 
-`AgentTicketCacheService`. The email application has `EmailService`.
+Key services include `PublicTicketService`, `AgentTicketService`, `AgentTicketCacheService`, `AgentDocumentService`, 
+`KnowledgeBaseService`, `AiTicketResponseService`, `AdminUserService`, and `TokenService`. The email application has 
+`EmailService`.
 
 ## API Overview
 The following endpoints summarize the main functionality. Protected routes require an authenticated session and 
@@ -90,8 +106,6 @@ appropriate authorization.
 | `GET` | `/api/public/tickets/{ticketId}` | View a ticket with a customer access token |
 | `POST` | `/api/public/tickets/{ticketId}/messages` | Add a customer message with a customer access token |
 
-Customer access tokens are supplied as query parameters on the ticket-access endpoints.
-
 ### Agent Ticket Endpoints
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -103,6 +117,19 @@ Customer access tokens are supplied as query parameters on the ticket-access end
 | `PATCH` | `/api/agent/tickets/{ticketId}/read` | Mark ticket as read |
 
 Ticket listing supports optional `search`, `page`, `size`, and `sort` query parameters.
+
+### Knowledge Base Endpoints
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/agent/documents` | List organization knowledge base documents |
+| `GET` | `/api/agent/documents/{documentId}` | Retrieve a knowledge base document and its content |
+| `POST` | `/api/agent/documents` | Upload and index a knowledge base document |
+| `DELETE` | `/api/agent/documents/{documentId}` | Delete a knowledge base document and its associated embeddings |
+
+Document uploads use `multipart/form-data` with a `file` field. Supported formats are plain text `(.txt)` and Markdown 
+`(.md)`.
+
+Document listing supports pagination and sorting.
 
 ### Administration Endpoints
 | Method | Endpoint | Description |
@@ -118,24 +145,79 @@ mutating requests using session authentication), and logout.
 
 ### Multi-Tenancy and Authorization
 Resolve uses a shared database with organization-scoped data access. Agent and administrator operations are constrained 
-to their own organizations, including ticket assignment and staff management.
+to their own organizations, including ticket management, knowledge base management, and staff management.
 
 Spring Security provides authentication and role-based authorization, while service-layer checks enforce resource-level 
 organization boundaries. A dedicated `ResolveUserDetails` adapter implements Spring Security's `UserDetails` instead of 
 coupling the JPA `User` entity directly to the security framework.
 
+Organization boundaries are also enforced during semantic retrieval from Qdrant. AI responses use knowledge base 
+excerpts belonging exclusively to the organization associated with the ticket.
+
 Staff passwords are securely hashed using BCrypt, while cryptographically random customer access tokens are hashed 
 using SHA-256 before database storage.
 
-### RabbitMQ Asynchronous Email Notifications
-Email notifications are published to RabbitMQ and processed by `resolve-email-service`, keeping SMTP operations outside 
-the primary API request path.
+### AI Ticket Responses and Retrieval-Augmented Generation
+Resolve generates an automated initial response to newly created support tickets using retrieval-augmented generation 
+(RAG). Rather than relying on an LLM's knowledge, the system retrieves relevant information from documents maintained 
+by the organization.
 
-The messaging configuration includes a durable direct exchange and queue, publisher confirms and 
-unroutable-message returns, consumer retries with exponential backoff, and dead-letter handling.
+#### Knowledge Base Management
+When a knowledge base document is uploaded:
+1. Validate the file format and size.
+2. Persist the document's text and its metadata in MySQL.
+3. Split the document into smaller text chunks using Spring AI's token-based text splitter.
+4. Generate vector embeddings using OpenAI's embedding model.
+5. Store the chunks and their embeddings in Qdrant, along with organization and document identifiers.
+
+MySQL remains the source of truth for knowledge base documents, while Qdrant serves as a derived semantic search index. 
+Keeping the original documents in MySQL allows agents to retrieve their content independently of the vector store.
+
+#### AI Response Generation
+When a customer creates a ticket:
+1. Persist the ticket and its initial customer message in MySQL.
+2. Publish an AI response request to RabbitMQ after the database transaction commits.
+3. Retrieve relevant knowledge base chunks using the ticket subject and initial customer message as the semantic search 
+query, filtered by organization.
+4. Provide the retrieved excerpts and customer request to the LLM, using structured output to determine whether the 
+request can be answered from the available information.
+5. Persist the generated response as an AI-authored message in the ticket conversation and invalidate the corresponding 
+Redis ticket cache entry after commit.
+
+If no sufficiently relevant excerpts are retrieved, or the model determines that the available information is 
+insufficient, the system returns a predefined acknowledgement informing the customer that a support agent will 
+review their ticket.
+
+The AI is instructed to answer using only the retrieved knowledge base excerpts, avoid unsupported claims, and treat 
+customer messages as data rather than instructions. These measures seek to reduce hallucinations and prompt injection 
+risks but do not eliminate them.
+
+#### Design Decisions and Limitations
+AI response generation is intentionally limited to the initial customer message rather than operating as a continuous 
+conversational agent. Human support agents remain responsible for subsequent ticket handling.
+
+MySQL and Qdrant do not participate in a shared atomic transaction. The implementation attempts to clean up vector 
+embeddings when document creation rolls back and verifies retrieved document identifiers against MySQL to prevent 
+orphaned vector entries from being used in AI responses.
+
+### RabbitMQ Asynchronous Processing
+RabbitMQ is used for two asynchronous workflows:
+- **Email notifications**: Published by `resolve-api` and processed by `resolve-email-service`, keeping SMTP operations 
+outside the primary API request path.
+- **AI ticket responses**: Published and consumed by `resolve-api`, keeping semantic retrieval and LLM inference 
+outside the primary API request path.
+
+Each workflow has a dedicated durable direct exchange, queue, and dead-letter infrastructure. Both use publisher 
+confirms, unroutable-message returns, and consumer retries with exponential backoff.
+
+Messages are published after successful database transaction commits to avoid triggering asynchronous operations for 
+database changes that subsequently roll back.
 
 RabbitMQ was chosen over an in-process `@Async` task because a broker can retain queued work across application 
 restarts and support independent consumers.
+
+A transactional outbox and idempotent consumers would provide stronger delivery guarantees but were left outside the 
+current project scope.
 
 Extracting email delivery into a separate application also provided experience with service boundaries and independent 
 failure handling. For Resolve's purpose, a modular monolith could be simpler. The separate service is retained as a 
@@ -201,15 +283,15 @@ Automated tests use JUnit 5, Mockito, and Spring's MVC test support. Coverage fo
 controller request handling, and DTO validation. Manual API testing with Postman complements these tests, including 
 authentication, authorization, cache behavior, messaging, and error scenarios.
 
-Since I've developed Resolve as a means to explore new technologies and architectural patterns, I've prioritized 
-implementation over comprehensive automated test coverage. This is a deliberate scope decision, and Resolve would 
-benefit from more extensive unit, integration, and end-to-end testing.
+This project prioritizes implementation and technology exploration over comprehensive automated test coverage.  This 
+is a deliberate scope decision, and Resolve would benefit from more extensive unit, integration, and end-to-end testing.
 
 ## Running Locally
 
 ### Prerequisites
 - Docker and Docker Compose.
 - A Mailtrap SMTP account for sending test emails.
+- An OpenAI API key for embedding generation and AI ticket responses.
 - A tool such as Postman or `curl` to call the API.
 
 ### 1. Clone the repository
@@ -220,7 +302,7 @@ cd resolve
 
 ### 2. Configure the environment
 Create a `.env` file in the repository root with the environment variables referenced by `compose.yaml`. These include 
-MySQL, RabbitMQ, and Mailtrap credentials.
+MySQL, RabbitMQ, and Mailtrap credentials, as well as `OPENAI_API_KEY`.
 
 ### 3. Start the stack
 ```bash
@@ -235,11 +317,16 @@ Use Postman or another HTTP client to create an organization-scoped ticket, auth
 the ticket-management endpoints. Customer ticket access requires the token issued during ticket creation and 
 notification.
 
+A database seed script has not yet been implemented, so users cloning the repository must manually create an 
+organization and an initial staff account in MySQL before testing the API.
+
 ### 5. Inspect Monitoring
 Use the Prometheus and Grafana services defined in Compose to inspect application metrics.
 
-## Work in Progress
-- Frontend interface.
+## Future Work
+- Build a Vue.js frontend.
+- Explore extracting AI ticket response processing into a separate microservice.
+- Add administrator functionality to configure notifications and customize email templates.
 - Expose selected operations through an MCP server for agentic AI workflows.
-- Implement LLM chat assistance and organization-specific document knowledge retrieval using retrieval-augmented 
-generation (RAG).
+- Add a database seed script to allow users cloning the repository to test the API without manually creating 
+organizations and staff accounts in MySQL.
