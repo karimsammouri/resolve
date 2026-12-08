@@ -1,9 +1,17 @@
 package com.karimsammouri.resolve.service;
 
+import com.karimsammouri.resolve.entity.Message;
+import com.karimsammouri.resolve.entity.Ticket;
+import com.karimsammouri.resolve.enums.MessageSenderType;
+import com.karimsammouri.resolve.exception.ResourceNotFoundException;
+import com.karimsammouri.resolve.repository.MessageRepository;
+import com.karimsammouri.resolve.repository.TicketRepository;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -39,11 +47,22 @@ public class AiTicketResponseService {
 
     private final ChatClient chatClient;
 
+    private final AgentTicketCacheService ticketCacheService;
     private final KnowledgeBaseService knowledgeBaseService;
 
-    public AiTicketResponseService(ChatClient.Builder chatClientBuilder, KnowledgeBaseService knowledgeBaseService) {
+    private final TicketRepository ticketRepo;
+    private final MessageRepository messageRepo;
+
+    public AiTicketResponseService(ChatClient.Builder chatClientBuilder,
+                                   AgentTicketCacheService ticketCacheService,
+                                   KnowledgeBaseService knowledgeBaseService,
+                                   TicketRepository ticketRepo,
+                                   MessageRepository messageRepo) {
         this.chatClient = chatClientBuilder.build();
+        this.ticketCacheService = ticketCacheService;
         this.knowledgeBaseService = knowledgeBaseService;
+        this.ticketRepo = ticketRepo;
+        this.messageRepo = messageRepo;
     }
 
     public String generateResponse(Long organizationId, String subject, String customerMessage) {
@@ -84,6 +103,25 @@ public class AiTicketResponseService {
         }
 
         return INTRODUCTION + "\n\n" + aiAnswer.answer().strip() + "\n\n" + CLOSING;
+    }
+
+    @Transactional
+    public void saveResponse(Long ticketId, String response) {
+        Ticket ticket = ticketRepo.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: #" + ticketId));
+
+        Message message = new Message(
+                ticket,
+                MessageSenderType.AI,
+                null,
+                "AI Assistant",
+                response,
+                false);
+        messageRepo.save(message);
+
+        ticket.setUpdatedAt(LocalDateTime.now());
+
+        ticketCacheService.evictAfterCommit(ticketId);
     }
 
     private record AiAnswer(boolean isAnswerable, String answer) {}
