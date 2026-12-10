@@ -38,7 +38,7 @@ public class PublicTicketService {
     private final MessageRepository messageRepo;
     private final CustomerTicketAccessRepository ticketAccessRepo;
 
-    public PublicTicketService(@Value("${resolve.app.base-url}") String baseUrl,
+    public PublicTicketService(@Value("${resolve.frontend.base-url}") String baseUrl,
                                AiResponsePublisher aiResponsePublisher,
                                EmailNotificationPublisher emailPublisher,
                                TokenService tokenService,
@@ -93,7 +93,7 @@ public class PublicTicketService {
             @Override
             public void afterCommit() {
                 Long ticketId = ticket.getId();
-                String accessLink = baseUrl + "/api/public/tickets/" + ticketId + "?token=" + token;
+                String accessLink = baseUrl + "/tickets/" + ticketId + "?token=" + token;
 
                 EmailNotification notification = new EmailNotification(
                         EmailNotificationType.TICKET_CONFIRMATION,
