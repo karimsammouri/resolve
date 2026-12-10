@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -14,13 +15,20 @@ import java.util.UUID;
 public class AiResponsePublisher {
     private static final Logger log = LoggerFactory.getLogger(AiResponsePublisher.class);
 
+    private final boolean aiInitialResponseEnabled;
     private final RabbitTemplate rabbitTemplate;
 
-    public AiResponsePublisher(RabbitTemplate rabbitTemplate) {
+    public AiResponsePublisher(@Value("${resolve.ai.initial-response.enabled:true}") boolean aiInitialResponseEnabled,
+                               RabbitTemplate rabbitTemplate) {
+        this.aiInitialResponseEnabled = aiInitialResponseEnabled;
         this.rabbitTemplate = rabbitTemplate;
     }
 
     public void publish(AiResponseRequest request) {
+        if (!aiInitialResponseEnabled) {
+            return;
+        }
+
         CorrelationData correlationData = new CorrelationData(UUID.randomUUID().toString());
 
         try {
