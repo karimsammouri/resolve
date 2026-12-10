@@ -1,6 +1,31 @@
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'ARCHIVED'
+
+export type MessageSenderType = 'CUSTOMER' | 'STAFF' | 'AI'
+
 export interface CreateTicketRequest {
-    customerName: string
-    customerEmail: string
-    messageSubject: string
-    messageBody: string
+  customerName: string
+  customerEmail: string
+  messageSubject: string
+  messageBody: string
+}
+
+export interface AddMessageRequest {
+  body: string
+}
+
+export interface ViewTicketResponse {
+  ticketId: number
+  subject: string
+  status: TicketStatus
+  customerName: string
+  customerEmail: string
+  messages: ViewMessageResponse[]
+}
+
+export interface ViewMessageResponse {
+  messageId: number
+  senderType: MessageSenderType
+  senderName: string
+  body: string
+  createdAt: string
 }
