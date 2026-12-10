@@ -21,13 +21,12 @@ public class AgentTicketCacheService {
     private static final Logger log = LoggerFactory.getLogger(AgentTicketCacheService.class);
 
     private final boolean cacheEnabled;
-
     private final RedisTemplate<String, AgentTicketResponse> redisTemplate;
 
-    public AgentTicketCacheService(RedisTemplate<String, AgentTicketResponse> redisTemplate,
-                                   @Value("${redis.agent.ticket.cache.enabled:true}") boolean cacheEnabled) {
-        this.redisTemplate = redisTemplate;
+    public AgentTicketCacheService(@Value("${redis.agent.ticket.cache.enabled:true}") boolean cacheEnabled,
+                                   RedisTemplate<String, AgentTicketResponse> redisTemplate) {
         this.cacheEnabled = cacheEnabled;
+        this.redisTemplate = redisTemplate;
     }
 
     public AgentTicketResponse get(Long ticketId) {
