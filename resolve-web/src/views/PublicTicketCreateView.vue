@@ -59,19 +59,19 @@ async function submitTicket() {
 
 <template>
   <main>
-    <h1>Submit a support ticket</h1>
+    <h1>Submit a Support Ticket</h1>
 
     <p>Complete the form below to contact our support team.</p>
 
     <form v-on:submit.prevent="submitTicket">
       <fieldset v-bind:disabled="isSubmitting">
         <div>
-          <label for="customerName">Customer name</label>
+          <label for="customerName">Customer Name</label>
           <input id="customerName" v-model="form.customerName" type="text" required />
         </div>
 
         <div>
-          <label for="customerEmail">Customer email</label>
+          <label for="customerEmail">Customer Email</label>
           <input id="customerEmail" v-model="form.customerEmail" type="email" required />
         </div>
 
@@ -86,13 +86,13 @@ async function submitTicket() {
         </div>
 
         <button type="submit">
-          {{ isSubmitting ? 'Submitting...' : 'Submit ticket' }}
+          {{ isSubmitting ? 'Submitting...' : 'Submit Ticket' }}
         </button>
-      </fieldset>
 
-      <p v-if="errorMessage" role="alert">
-        {{ errorMessage }}
-      </p>
+        <p v-if="errorMessage" role="alert">
+          {{ errorMessage }}
+        </p>
+      </fieldset>
     </form>
   </main>
 </template>
