@@ -1,9 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
 import PublicTicketCreateView from '@/views/PublicTicketCreateView.vue'
 import PublicTicketView from '@/views/PublicTicketView.vue'
 import LoginView from '@/views/LoginView.vue'
+import StaffLayout from '@/layouts/StaffLayout.vue'
 import AgentTicketsView from '@/views/AgentTicketsView.vue'
-import { useAuth } from '@/composables/useAuth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -20,19 +21,25 @@ const router = createRouter({
     },
     {
       path: '/login',
-      name: 'login',
+      name: 'login-view',
       component: LoginView,
       meta: {
         guestOnly: true,
       },
     },
     {
-      path: '/agent/tickets',
-      name: 'agent-tickets',
-      component: AgentTicketsView,
+      path: '/',
+      component: StaffLayout,
       meta: {
         requiresAuth: true,
       },
+      children: [
+        {
+          path: 'agent/tickets',
+          name: 'agent-tickets-view',
+          component: AgentTicketsView,
+        },
+      ],
     },
   ],
 })
@@ -47,15 +54,15 @@ router.beforeEach(async (to) => {
   await initializeAuth()
 
   if ((to.meta.requiresAuth || to.meta.requiresAdmin) && !isAuthenticated.value) {
-    return { name: 'login' }
+    return { name: 'login-view' }
   }
 
   if (to.meta.requiresAdmin && !isAdministrator.value) {
-    return { name: 'agent-tickets' }
+    return { name: 'agent-tickets-view' }
   }
 
   if (to.meta.guestOnly && isAuthenticated.value) {
-    return { name: 'agent-tickets' }
+    return { name: 'agent-tickets-view' }
   }
 
   return true
