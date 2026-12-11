@@ -28,7 +28,7 @@ async function submitLogin() {
 
     form.password = ''
 
-    await router.replace({ name: 'agent-tickets' })
+    await router.replace({ name: 'agent-tickets-view' })
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
