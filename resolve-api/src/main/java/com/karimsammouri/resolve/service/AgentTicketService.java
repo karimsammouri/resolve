@@ -58,15 +58,10 @@ public class AgentTicketService {
 
     @Transactional(readOnly = true)
     public AgentTicketResponse viewTicket(Long ticketId, Long organizationId) {
-        // Check Redis for cached ticket
-        AgentTicketResponse cached = ticketCacheService.get(ticketId);
+        // Check Redis for cached ticket scoped to organization
+        AgentTicketResponse cached = ticketCacheService.get(organizationId, ticketId);
 
         if (cached != null) {
-            // Verify organization scope
-            if (!organizationId.equals(cached.organizationId())) {
-                throw new ResourceNotFoundException("Ticket not found: #" + ticketId);
-            }
-
             return cached;
         }
 
@@ -89,7 +84,6 @@ public class AgentTicketService {
         // Construct response
         AgentTicketResponse response = new AgentTicketResponse(
                 ticketId,
-                ticket.getOrganization().getId(),
                 ticket.getSubject(),
                 ticket.getStatus(),
                 ticket.getCustomerName(),
@@ -101,7 +95,7 @@ public class AgentTicketService {
                 messageResponses);
 
         // Store response in Redis
-        ticketCacheService.put(ticketId, response);
+        ticketCacheService.put(organizationId, ticketId, response);
 
         return response;
     }
@@ -172,7 +166,7 @@ public class AgentTicketService {
         // Update ticket
         ticket.setUpdatedAt(LocalDateTime.now());
 
-        ticketCacheService.evictAfterCommit(ticketId);
+        ticketCacheService.evictAfterCommit(organizationId, ticketId);
 
         // Send email to notify customer of agent reply if not internal note
         if (!request.isInternalNote()) {
@@ -226,7 +220,7 @@ public class AgentTicketService {
             ticketStatusHistoryRepo.save(
                     new TicketStatusHistory(ticket, oldStatus, targetStatus, user));
 
-            ticketCacheService.evictAfterCommit(ticketId);
+            ticketCacheService.evictAfterCommit(organizationId, ticketId);
         }
     }
 
@@ -251,7 +245,7 @@ public class AgentTicketService {
             ticket.setAssignedAgent(targetAgent);
             ticket.setUpdatedAt(LocalDateTime.now());
 
-            ticketCacheService.evictAfterCommit(ticketId);
+            ticketCacheService.evictAfterCommit(organizationId, ticketId);
         }
     }
 

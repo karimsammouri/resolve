@@ -121,7 +121,7 @@ public class AiTicketResponseService {
 
         ticket.setUpdatedAt(LocalDateTime.now());
 
-        ticketCacheService.evictAfterCommit(ticketId);
+        ticketCacheService.evictAfterCommit(ticket.getOrganization().getId(), ticketId);
     }
 
     private record AiAnswer(boolean isAnswerable, String answer) {}

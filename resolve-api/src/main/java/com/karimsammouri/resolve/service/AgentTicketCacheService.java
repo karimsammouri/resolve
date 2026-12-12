@@ -29,13 +29,13 @@ public class AgentTicketCacheService {
         this.redisTemplate = redisTemplate;
     }
 
-    public AgentTicketResponse get(Long ticketId) {
+    public AgentTicketResponse get(Long organizationId, Long ticketId) {
         if (!cacheEnabled) {
             return null;
         }
 
         try {
-            return redisTemplate.opsForValue().get(key(ticketId));
+            return redisTemplate.opsForValue().get(key(organizationId, ticketId));
         } catch (RedisConnectionFailureException |
                  RedisSystemException |
                  SerializationException e) {
@@ -45,13 +45,13 @@ public class AgentTicketCacheService {
         }
     }
 
-    public void put(Long ticketId, AgentTicketResponse response) {
+    public void put(Long organizationId, Long ticketId, AgentTicketResponse response) {
         if (!cacheEnabled) {
             return;
         }
 
         try {
-            redisTemplate.opsForValue().set(key(ticketId), response, TTL);
+            redisTemplate.opsForValue().set(key(organizationId, ticketId), response, TTL);
         } catch (RedisConnectionFailureException |
                  RedisSystemException |
                  SerializationException e) {
@@ -59,7 +59,7 @@ public class AgentTicketCacheService {
         }
     }
 
-    public void evictAfterCommit(Long ticketId) {
+    public void evictAfterCommit(Long organizationId, Long ticketId) {
         if (!cacheEnabled) {
             return;
         }
@@ -72,14 +72,14 @@ public class AgentTicketCacheService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                evict(ticketId);
+                evict(organizationId, ticketId);
             }
         });
     }
 
-    public void evict(Long ticketId) {
+    public void evict(Long organizationId, Long ticketId) {
         try {
-            redisTemplate.delete(key(ticketId));
+            redisTemplate.delete(key(organizationId, ticketId));
         } catch (RedisConnectionFailureException |
                  RedisSystemException |
                  SerializationException e) {
@@ -87,7 +87,7 @@ public class AgentTicketCacheService {
         }
     }
 
-    private String key(Long ticketId) {
-        return KEY_PREFIX + ticketId;
+    private String key(Long organizationId, Long ticketId) {
+        return KEY_PREFIX + organizationId + ":" + ticketId;
     }
 }

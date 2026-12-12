@@ -114,8 +114,8 @@ public class AgentTicketServiceTest {
         assertEquals("I cannot log in", returnedMessage.body());
         assertFalse(returnedMessage.isInternalNote());
 
-        verify(ticketCacheService).get(ticketId);
-        verify(ticketCacheService).put(ticketId, response);
+        verify(ticketCacheService).get(organizationId, ticketId);
+        verify(ticketCacheService).put(organizationId, ticketId, response);
         verify(ticketRepo, never()).save(any(Ticket.class));
     }
 
@@ -123,8 +123,7 @@ public class AgentTicketServiceTest {
     void viewTicket_withCacheHit_shouldReturnCachedResponse() {
         AgentTicketResponse cachedResponse = mock(AgentTicketResponse.class);
 
-        when(ticketCacheService.get(ticketId)).thenReturn(cachedResponse);
-        when(cachedResponse.organizationId()).thenReturn(organizationId);
+        when(ticketCacheService.get(organizationId, ticketId)).thenReturn(cachedResponse);
 
         AgentTicketResponse result = agentTicketService.viewTicket(ticketId, organizationId);
 
@@ -134,14 +133,17 @@ public class AgentTicketServiceTest {
     }
 
     @Test
-    void viewTicket_withCacheFromDifferentOrganization_shouldRejectAccess() {
-        AgentTicketResponse cachedResponse = mock(AgentTicketResponse.class);
+    void viewTicket_withTicketFromDifferentOrganization_shouldRejectAccess() {
+        when(ticketCacheService.get(organizationId, ticketId)).thenReturn(null);
 
-        when(ticketCacheService.get(ticketId)).thenReturn(cachedResponse);
-        when(cachedResponse.organizationId()).thenReturn(2L);
+        when(ticketRepo.findByIdAndOrganization_Id(ticketId, organizationId)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> agentTicketService.viewTicket(ticketId, organizationId));
+
+        verify(ticketCacheService).get(organizationId, ticketId);
+        verify(ticketRepo).findByIdAndOrganization_Id(ticketId, organizationId);
+        verifyNoInteractions(messageRepo);
     }
 
     @Test
@@ -244,7 +246,7 @@ public class AgentTicketServiceTest {
             assertEquals(ticketId, notification.ticketId());
             assertEquals("Cannot log in", notification.ticketSubject());
 
-            verify(ticketCacheService).evictAfterCommit(ticketId);
+            verify(ticketCacheService).evictAfterCommit(organizationId, ticketId);
 
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
@@ -283,7 +285,7 @@ public class AgentTicketServiceTest {
 
             // Verify no email notification was published
             verifyNoInteractions(emailPublisher);
-            verify(ticketCacheService).evictAfterCommit(ticketId);
+            verify(ticketCacheService).evictAfterCommit(organizationId, ticketId);
 
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
@@ -315,7 +317,7 @@ public class AgentTicketServiceTest {
             TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
 
             verify(emailPublisher).publish(any(EmailNotification.class));
-            verify(ticketCacheService).evictAfterCommit(ticketId);
+            verify(ticketCacheService).evictAfterCommit(organizationId, ticketId);
 
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
@@ -337,7 +339,7 @@ public class AgentTicketServiceTest {
 
         verify(ticketStatusHistoryRepo, never()).save(any(TicketStatusHistory.class));
         verify(messageRepo, never()).save(any(Message.class));
-        verify(ticketCacheService, never()).evictAfterCommit(ticketId);
+        verify(ticketCacheService, never()).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test
@@ -362,7 +364,7 @@ public class AgentTicketServiceTest {
         assertEquals(TicketStatus.RESOLVED, statusHistory.getNewStatus());
         assertEquals(user, statusHistory.getUpdatedByUser());
 
-        verify(ticketCacheService).evictAfterCommit(ticketId);
+        verify(ticketCacheService).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test
@@ -377,7 +379,7 @@ public class AgentTicketServiceTest {
         assertEquals(TicketStatus.OPEN, ticket.getStatus());
 
         verify(ticketStatusHistoryRepo, never()).save(any(TicketStatusHistory.class));
-        verify(ticketCacheService, never()).evictAfterCommit(ticketId);
+        verify(ticketCacheService, never()).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test
@@ -396,7 +398,7 @@ public class AgentTicketServiceTest {
         assertEquals(user, ticket.getAssignedAgent());
         assertTrue(ticket.getUpdatedAt().isAfter(previousUpdatedAt));
 
-        verify(ticketCacheService).evictAfterCommit(ticketId);
+        verify(ticketCacheService).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test
@@ -408,7 +410,7 @@ public class AgentTicketServiceTest {
         assertNull(ticket.getAssignedAgent());
 
         verifyNoInteractions(userRepo);
-        verify(ticketCacheService).evictAfterCommit(ticketId);
+        verify(ticketCacheService).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test
@@ -424,7 +426,7 @@ public class AgentTicketServiceTest {
 
         assertNull(ticket.getAssignedAgent());
 
-        verify(ticketCacheService, never()).evictAfterCommit(ticketId);
+        verify(ticketCacheService, never()).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test
@@ -440,7 +442,7 @@ public class AgentTicketServiceTest {
 
         assertNull(ticket.getAssignedAgent());
 
-        verify(ticketCacheService, never()).evictAfterCommit(ticketId);
+        verify(ticketCacheService, never()).evictAfterCommit(organizationId, ticketId);
     }
 
     @Test

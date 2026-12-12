@@ -7,7 +7,6 @@ import java.util.List;
 
 public record AgentTicketResponse(
         Long ticketId,
-        Long organizationId,
         String subject,
         TicketStatus status,
         String customerName,
