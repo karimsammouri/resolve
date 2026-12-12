@@ -6,10 +6,13 @@ import type { PageResponse } from '@/types/page'
 
 const ticketPage = ref<PageResponse<AgentTicketSummaryResponse> | null>(null)
 
+const searchInput = ref('')
+const activeSearch = ref('')
+
 const isLoading = ref(false)
 const errorMessage = ref('')
 
-async function loadTickets(page: number = 0): Promise<void> {
+async function loadTickets(page: number = 0, search: string = activeSearch.value): Promise<void> {
   if (isLoading.value) {
     return
   }
@@ -18,11 +21,24 @@ async function loadTickets(page: number = 0): Promise<void> {
   errorMessage.value = ''
 
   try {
-    ticketPage.value = await fetchTickets(page)
+    ticketPage.value = await fetchTickets(page, 20, search)
+    activeSearch.value = search
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
     isLoading.value = false
+  }
+}
+
+function submitSearch() {
+  loadTickets(0, searchInput.value.trim())
+}
+
+function clearSearch() {
+  searchInput.value = ''
+
+  if (activeSearch.value) {
+    loadTickets(0, '')
   }
 }
 
@@ -54,6 +70,23 @@ onMounted(() => {
 <template>
   <main>
     <h2>Tickets</h2>
+
+    <form v-on:submit.prevent="submitSearch">
+      <fieldset v-bind:disabled="isLoading">
+        <input
+          v-model="searchInput"
+          type="search"
+          placeholder="Search tickets"
+          aria-label="Search tickets"
+          maxlength="100"
+        />
+
+        <button type="submit">Search</button>
+        <button type="button" v-on:click="clearSearch">Clear</button>
+      </fieldset>
+    </form>
+
+    <p v-if="activeSearch">Search results for "{{ activeSearch }}"</p>
 
     <p v-if="isLoading">Loading tickets...</p>
 

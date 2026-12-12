@@ -4,11 +4,16 @@ import type { PageResponse } from '@/types/page'
 export async function fetchTickets(
   page: number,
   size: number = 20,
+  search?: string,
 ): Promise<PageResponse<AgentTicketSummaryResponse>> {
   const params = new URLSearchParams({
     page: String(page),
     size: String(size),
   })
+
+  if (search?.trim()) {
+    params.set('search', search.trim())
+  }
 
   const response = await fetch(`/api/agent/tickets?${params}`)
 
