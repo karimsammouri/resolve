@@ -29,3 +29,15 @@ export interface ViewMessageResponse {
   body: string
   createdAt: string
 }
+
+export interface AgentTicketSummaryResponse {
+  ticketId: number
+  subject: string
+  status: TicketStatus
+  customerName: string
+  customerEmail: string
+  assignedAgentName: string | null
+  hasUnreadCustomerMessage: boolean
+  createdAt: string
+  updatedAt: string
+}

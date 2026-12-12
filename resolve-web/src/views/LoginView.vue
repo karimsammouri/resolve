@@ -15,7 +15,7 @@ const form = reactive<LoginRequest>({
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 
-async function submitLogin() {
+async function submitLogin(): Promise<void> {
   if (isSubmitting.value) {
     return
   }
