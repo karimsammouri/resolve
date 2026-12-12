@@ -15,7 +15,7 @@ const form = reactive<CreateTicketRequest>({
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 
-async function submitTicket() {
+async function submitTicket(): Promise<void> {
   if (isSubmitting.value) {
     return
   }

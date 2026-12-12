@@ -16,7 +16,7 @@ const messageBody = ref('')
 const isSubmitting = ref(false)
 const submitErrorMessage = ref('')
 
-async function loadTicket() {
+async function loadTicket(): Promise<void> {
   isLoading.value = true
   errorMessage.value = ''
 
@@ -41,7 +41,7 @@ async function loadTicket() {
   }
 }
 
-async function submitMessage() {
+async function submitMessage(): Promise<void> {
   if (isSubmitting.value || !ticket.value || !messageBody.value.trim()) {
     return
   }

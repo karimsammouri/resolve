@@ -9,7 +9,7 @@ const { user, logout } = useAuth()
 const isLoggingOut = ref(false)
 const errorMessage = ref('')
 
-async function submitLogout() {
+async function submitLogout(): Promise<void> {
   if (isLoggingOut.value) {
     return
   }
