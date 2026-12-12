@@ -116,7 +116,16 @@ onMounted(() => {
         <tbody>
           <tr v-for="ticket in ticketPage.content" v-bind:key="ticket.ticketId">
             <td>{{ ticket.ticketId }}</td>
-            <td>{{ ticket.subject }}</td>
+            <td>
+              <RouterLink
+                v-bind:to="{
+                  name: 'agent-ticket-view',
+                  params: { ticketId: ticket.ticketId },
+                }"
+              >
+                {{ ticket.subject }}
+              </RouterLink>
+            </td>
             <td>{{ formatEnum(ticket.status) }}</td>
             <td>{{ ticket.customerName }}</td>
             <td>{{ ticket.assignedAgentName ?? 'None' }}</td>

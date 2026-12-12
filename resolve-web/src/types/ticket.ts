@@ -41,3 +41,24 @@ export interface AgentTicketSummaryResponse {
   createdAt: string
   updatedAt: string
 }
+
+export interface AgentTicketResponse {
+  ticketId: number
+  subject: string
+  status: TicketStatus
+  customerName: string
+  customerEmail: string
+  assignedAgentName: string | null
+  createdAt: string
+  updatedAt: string
+  messages: AgentMessageResponse[]
+}
+
+export interface AgentMessageResponse {
+  messageId: number
+  senderType: MessageSenderType
+  senderName: string
+  body: string
+  isInternalNote: boolean
+  createdAt: string
+}

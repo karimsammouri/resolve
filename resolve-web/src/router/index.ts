@@ -5,6 +5,7 @@ import PublicTicketView from '@/views/PublicTicketView.vue'
 import LoginView from '@/views/LoginView.vue'
 import StaffLayout from '@/layouts/StaffLayout.vue'
 import AgentTicketsView from '@/views/AgentTicketsView.vue'
+import AgentTicketView from '@/views/AgentTicketView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,6 +39,11 @@ const router = createRouter({
           path: 'agent/tickets',
           name: 'agent-tickets-view',
           component: AgentTicketsView,
+        },
+        {
+          path: 'agent/tickets/:ticketId',
+          name: 'agent-ticket-view',
+          component: AgentTicketView,
         },
       ],
     },

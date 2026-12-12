@@ -123,7 +123,7 @@ onMounted(() => {
 
         <article v-for="message in ticket.messages" v-bind:key="message.messageId">
           <p>
-            <strong> {{ message.senderName }}</strong>
+            <strong>{{ message.senderName }}</strong>
             ({{ message.senderType }}) –
             <i>{{ formatDateTime(message.createdAt) }}</i>
           </p>

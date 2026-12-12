@@ -1,4 +1,4 @@
-import type { AgentTicketSummaryResponse } from '@/types/ticket'
+import type { AgentTicketSummaryResponse, AgentTicketResponse } from '@/types/ticket'
 import type { PageResponse } from '@/types/page'
 
 export async function fetchTickets(
@@ -19,6 +19,20 @@ export async function fetchTickets(
 
   if (!response.ok) {
     throw new Error('Unable to retrieve tickets.')
+  }
+
+  return response.json()
+}
+
+export async function fetchTicket(ticketId: string): Promise<AgentTicketResponse> {
+  const response = await fetch(`/api/agent/tickets/${encodeURIComponent(ticketId)}`)
+
+  if (response.status === 404) {
+    throw new Error('Ticket not found.')
+  }
+
+  if (!response.ok) {
+    throw new Error('Unable to retrieve ticket.')
   }
 
   return response.json()
