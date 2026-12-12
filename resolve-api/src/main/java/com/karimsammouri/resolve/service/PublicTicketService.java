@@ -189,7 +189,7 @@ public class PublicTicketService {
         ticket.setHasUnreadCustomerMessage(true);
         ticket.setUpdatedAt(LocalDateTime.now());
 
-        ticketCacheService.evictAfterCommit(ticketId);
+        ticketCacheService.evictAfterCommit(ticket.getOrganization().getId(), ticketId);
 
         return new ViewMessageResponse(
                 message.getId(),
