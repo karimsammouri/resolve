@@ -1,4 +1,5 @@
 import type {
+  TicketStatus,
   AgentTicketSummaryResponse,
   AgentTicketResponse,
   AgentMessageRequest,
@@ -63,4 +64,23 @@ export async function addMessage(
   }
 
   return response.json()
+}
+
+export async function changeStatus(
+  ticketId: number,
+  targetStatus: TicketStatus,
+  csrfToken: CsrfToken,
+): Promise<void> {
+  const params = new URLSearchParams({ targetStatus })
+
+  const response = await fetch(`/api/agent/tickets/${ticketId}/status?${params}`, {
+    method: 'PATCH',
+    headers: {
+      [csrfToken.headerName]: csrfToken.token,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to change ticket status.')
+  }
 }

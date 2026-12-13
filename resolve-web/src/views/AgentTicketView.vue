@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchTicket, addMessage } from '@/api/agent'
+import { fetchTicket, addMessage, changeStatus } from '@/api/agent'
 import { useAuth } from '@/composables/useAuth'
-import type { AgentTicketResponse, AgentMessageRequest } from '@/types/ticket'
+import type { TicketStatus, AgentTicketResponse, AgentMessageRequest } from '@/types/ticket'
 
 const route = useRoute()
 const { getCsrfToken } = useAuth()
@@ -22,12 +22,19 @@ const messageForm = reactive<AgentMessageRequest>({
 const isSubmitting = ref(false)
 const submitErrorMessage = ref('')
 
+const ticketStatuses: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'ARCHIVED']
+
+const targetStatus = ref<TicketStatus>('OPEN')
+const isChangingStatus = ref(false)
+const statusErrorMessage = ref('')
+
 async function loadTicket(): Promise<void> {
   isLoading.value = true
   errorMessage.value = ''
 
   try {
     ticket.value = await fetchTicket(ticketId)
+    targetStatus.value = ticket.value.status
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
@@ -38,6 +45,8 @@ async function loadTicket(): Promise<void> {
 async function submitMessage(): Promise<void> {
   if (
     isSubmitting.value ||
+    isChangingStatus.value ||
+    isLoading.value ||
     !ticket.value ||
     ticket.value.status === 'ARCHIVED' ||
     !messageForm.body.trim()
@@ -62,6 +71,34 @@ async function submitMessage(): Promise<void> {
       error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
     isSubmitting.value = false
+  }
+}
+
+async function submitStatusChange(): Promise<void> {
+  if (
+    isChangingStatus.value ||
+    isSubmitting.value ||
+    isLoading.value ||
+    !ticket.value ||
+    targetStatus.value === ticket.value.status
+  ) {
+    return
+  }
+
+  isChangingStatus.value = true
+  statusErrorMessage.value = ''
+
+  try {
+    const csrfToken = await getCsrfToken()
+
+    await changeStatus(ticket.value.ticketId, targetStatus.value, csrfToken)
+
+    await loadTicket()
+  } catch (error) {
+    statusErrorMessage.value =
+      error instanceof Error ? error.message : 'An unexpected error occurred.'
+  } finally {
+    isChangingStatus.value = false
   }
 }
 
@@ -96,7 +133,25 @@ onMounted(() => {
       </h3>
 
       <section>
-        <p>Status: {{ formatEnum(ticket.status) }}</p>
+        <form v-on:submit.prevent="submitStatusChange">
+          <fieldset v-bind:disabled="isChangingStatus || isSubmitting || isLoading">
+            <label for="ticketStatus">Status: </label>
+
+            <select id="ticketStatus" v-model="targetStatus">
+              <option v-for="status in ticketStatuses" v-bind:key="status" v-bind:value="status">
+                {{ formatEnum(status) }}
+              </option>
+            </select>
+
+            <button type="submit" v-bind:disabled="targetStatus === ticket.status">
+              {{ isChangingStatus ? 'Updating...' : 'Update Status' }}
+            </button>
+
+            <p v-if="statusErrorMessage" role="alert">
+              {{ statusErrorMessage }}
+            </p>
+          </fieldset>
+        </form>
         <p>Customer: {{ ticket.customerName }}</p>
         <p>Email: {{ ticket.customerEmail }}</p>
         <p>Assigned agent: {{ ticket.assignedAgentName ?? 'None' }}</p>
@@ -129,7 +184,7 @@ onMounted(() => {
         <h3>Add Message</h3>
 
         <form v-on:submit.prevent="submitMessage">
-          <fieldset v-bind:disabled="isSubmitting">
+          <fieldset v-bind:disabled="isSubmitting || isChangingStatus || isLoading">
             <div>
               <label for="messageBody">Message</label>
               <textarea id="messageBody" v-model="messageForm.body" rows="5" required />
