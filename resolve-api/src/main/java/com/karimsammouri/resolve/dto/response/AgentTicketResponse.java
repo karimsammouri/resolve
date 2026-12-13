@@ -11,6 +11,7 @@ public record AgentTicketResponse(
         TicketStatus status,
         String customerName,
         String customerEmail,
+        Long assignedAgentId,
         String assignedAgentName,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,

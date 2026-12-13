@@ -4,6 +4,7 @@ import com.karimsammouri.resolve.dto.request.AgentMessageRequest;
 import com.karimsammouri.resolve.dto.response.AgentMessageResponse;
 import com.karimsammouri.resolve.dto.response.AgentTicketResponse;
 import com.karimsammouri.resolve.dto.response.AgentTicketSummaryResponse;
+import com.karimsammouri.resolve.dto.response.AssignableAgentResponse;
 import com.karimsammouri.resolve.entity.Message;
 import com.karimsammouri.resolve.entity.Ticket;
 import com.karimsammouri.resolve.entity.TicketStatusHistory;
@@ -88,6 +89,8 @@ public class AgentTicketService {
                 ticket.getStatus(),
                 ticket.getCustomerName(),
                 ticket.getCustomerEmail(),
+                ticket.getAssignedAgent() != null ?
+                        ticket.getAssignedAgent().getId() : null,
                 ticket.getAssignedAgent() != null ?
                         ticket.getAssignedAgent().getName() : null,
                 ticket.getCreatedAt(),
@@ -224,6 +227,17 @@ public class AgentTicketService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<AssignableAgentResponse> viewAssignableAgents(Long organizationId) {
+        List<User> users = userRepo.findByOrganization_IdAndIsEnabledTrueOrderByNameAscIdAsc(organizationId);
+
+        return users.stream()
+                .map(user -> new AssignableAgentResponse(
+                        user.getId(),
+                        user.getName()
+                )).toList();
+    }
+
     @Transactional
     public void assignAgent(Long ticketId, Long organizationId, Long targetAgentId) {
         // Retrieve ticket scoped to user's organization
@@ -238,7 +252,7 @@ public class AgentTicketService {
 
             // Retrieve target agent if assigning (not unassigning)
             if (targetAgentId != null) {
-                targetAgent = userRepo.findByIdAndOrganization_Id(targetAgentId, organizationId)
+                targetAgent = userRepo.findByIdAndOrganization_IdAndIsEnabledTrue(targetAgentId, organizationId)
                         .orElseThrow(() -> new ResourceNotFoundException("User not found: #" + targetAgentId));
             }
 

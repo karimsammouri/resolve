@@ -79,6 +79,7 @@ public class AgentTicketControllerTest {
                 "John Doe",
                 "john@example.com",
                 null,
+                null,
                 LocalDateTime.of(2026, 11, 7, 10, 0),
                 LocalDateTime.of(2026, 11, 7, 10, 0),
                 List.of(messageResponse));
@@ -204,7 +205,7 @@ public class AgentTicketControllerTest {
 
     @Test
     void assignAgent_withValidAgentId_shouldReturnNoContent() throws Exception {
-        mockMvc.perform(patch("/api/agent/tickets/123/assignedAgent")
+        mockMvc.perform(patch("/api/agent/tickets/123/assigned-agent")
                         .with(user(principal))
                         .with(csrf())
                         .param("targetAgentId", "456"))
@@ -216,7 +217,7 @@ public class AgentTicketControllerTest {
 
     @Test
     void assignAgent_withoutAgentId_shouldUnassignAgent() throws Exception {
-        mockMvc.perform(patch("/api/agent/tickets/123/assignedAgent")
+        mockMvc.perform(patch("/api/agent/tickets/123/assigned-agent")
                         .with(user(principal))
                         .with(csrf()))
                 .andExpect(status().isNoContent())

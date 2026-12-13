@@ -391,7 +391,7 @@ public class AgentTicketServiceTest {
         LocalDateTime previousUpdatedAt = LocalDateTime.of(2025, 1, 1, 0, 0);
         ticket.setUpdatedAt(previousUpdatedAt);
 
-        when(userRepo.findByIdAndOrganization_Id(targetAgentId, organizationId)).thenReturn(Optional.of(user));
+        when(userRepo.findByIdAndOrganization_IdAndIsEnabledTrue(targetAgentId, organizationId)).thenReturn(Optional.of(user));
 
         agentTicketService.assignAgent(ticketId, organizationId, targetAgentId);
 
