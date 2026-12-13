@@ -9,10 +9,6 @@ export interface CreateTicketRequest {
   messageBody: string
 }
 
-export interface AddMessageRequest {
-  body: string
-}
-
 export interface ViewTicketResponse {
   ticketId: number
   subject: string
@@ -20,6 +16,10 @@ export interface ViewTicketResponse {
   customerName: string
   customerEmail: string
   messages: ViewMessageResponse[]
+}
+
+export interface AddMessageRequest {
+  body: string
 }
 
 export interface ViewMessageResponse {
@@ -52,6 +52,11 @@ export interface AgentTicketResponse {
   createdAt: string
   updatedAt: string
   messages: AgentMessageResponse[]
+}
+
+export interface AgentMessageRequest {
+  body: string
+  isInternalNote: boolean
 }
 
 export interface AgentMessageResponse {

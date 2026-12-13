@@ -1,5 +1,11 @@
-import type { AgentTicketSummaryResponse, AgentTicketResponse } from '@/types/ticket'
+import type {
+  AgentTicketSummaryResponse,
+  AgentTicketResponse,
+  AgentMessageRequest,
+  AgentMessageResponse,
+} from '@/types/ticket'
 import type { PageResponse } from '@/types/page'
+import type { CsrfToken } from '@/types/auth'
 
 export async function fetchTickets(
   page: number,
@@ -33,6 +39,27 @@ export async function fetchTicket(ticketId: string): Promise<AgentTicketResponse
 
   if (!response.ok) {
     throw new Error('Unable to retrieve ticket.')
+  }
+
+  return response.json()
+}
+
+export async function addMessage(
+  ticketId: number,
+  request: AgentMessageRequest,
+  csrfToken: CsrfToken,
+): Promise<AgentMessageResponse> {
+  const response = await fetch(`/api/agent/tickets/${ticketId}/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      [csrfToken.headerName]: csrfToken.token,
+    },
+    body: JSON.stringify(request),
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to submit message.')
   }
 
   return response.json()

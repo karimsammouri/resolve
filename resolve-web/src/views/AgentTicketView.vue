@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchTicket } from '@/api/agent'
-import type { AgentTicketResponse } from '@/types/ticket'
+import { fetchTicket, addMessage } from '@/api/agent'
+import { useAuth } from '@/composables/useAuth'
+import type { AgentTicketResponse, AgentMessageRequest } from '@/types/ticket'
 
 const route = useRoute()
+const { getCsrfToken } = useAuth()
 
 const ticketId = route.params.ticketId as string
 
@@ -12,7 +14,15 @@ const ticket = ref<AgentTicketResponse | null>(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 
-async function loadTicket() {
+const messageForm = reactive<AgentMessageRequest>({
+  body: '',
+  isInternalNote: false,
+})
+
+const isSubmitting = ref(false)
+const submitErrorMessage = ref('')
+
+async function loadTicket(): Promise<void> {
   isLoading.value = true
   errorMessage.value = ''
 
@@ -22,6 +32,36 @@ async function loadTicket() {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
     isLoading.value = false
+  }
+}
+
+async function submitMessage(): Promise<void> {
+  if (
+    isSubmitting.value ||
+    !ticket.value ||
+    ticket.value.status === 'ARCHIVED' ||
+    !messageForm.body.trim()
+  ) {
+    return
+  }
+
+  isSubmitting.value = true
+  submitErrorMessage.value = ''
+
+  try {
+    const csrfToken = await getCsrfToken()
+
+    await addMessage(ticket.value.ticketId, messageForm, csrfToken)
+
+    messageForm.body = ''
+    messageForm.isInternalNote = false
+
+    await loadTicket()
+  } catch (error) {
+    submitErrorMessage.value =
+      error instanceof Error ? error.message : 'An unexpected error occurred.'
+  } finally {
+    isSubmitting.value = false
   }
 }
 
@@ -42,7 +82,7 @@ onMounted(() => {
   <main>
     <RouterLink v-bind:to="{ name: 'agent-tickets-view' }"> Back to tickets </RouterLink>
 
-    <p v-if="isLoading">Loading ticket...</p>
+    <p v-if="isLoading && !ticket">Loading ticket...</p>
 
     <p v-else-if="errorMessage" role="alert">
       {{ errorMessage }}
@@ -77,13 +117,55 @@ onMounted(() => {
           </p>
 
           <p v-if="message.isInternalNote">
-            <I>*** INTERNAL NOTE ***</I>
+            <i>*** INTERNAL NOTE ***</i>
           </p>
 
           <p>{{ message.body }}</p>
           <hr />
         </article>
       </section>
+
+      <section v-if="ticket.status !== 'ARCHIVED'">
+        <h3>Add Message</h3>
+
+        <form v-on:submit.prevent="submitMessage">
+          <fieldset v-bind:disabled="isSubmitting">
+            <div>
+              <label for="messageBody">Message</label>
+              <textarea id="messageBody" v-model="messageForm.body" rows="5" required />
+            </div>
+
+            <div>
+              <label>
+                <input v-model="messageForm.isInternalNote" type="checkbox" />
+                Internal Note
+              </label>
+            </div>
+
+            <p v-if="messageForm.isInternalNote">
+              <i>This message will only be visible to staff.</i>
+            </p>
+
+            <button type="submit" v-bind:disabled="!messageForm.body.trim()">
+              {{
+                isSubmitting
+                  ? 'Sending...'
+                  : messageForm.isInternalNote
+                    ? 'Add Internal Note'
+                    : 'Send Reply'
+              }}
+            </button>
+
+            <p v-if="submitErrorMessage" role="alert">
+              {{ submitErrorMessage }}
+            </p>
+          </fieldset>
+        </form>
+      </section>
+
+      <p v-else>
+        <i>This ticket is archived. New messages cannot be added.</i>
+      </p>
     </div>
   </main>
 </template>

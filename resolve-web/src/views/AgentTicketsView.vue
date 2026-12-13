@@ -30,11 +30,11 @@ async function loadTickets(page: number = 0, search: string = activeSearch.value
   }
 }
 
-function submitSearch() {
+function submitSearch(): void {
   loadTickets(0, searchInput.value.trim())
 }
 
-function clearSearch() {
+function clearSearch(): void {
   searchInput.value = ''
 
   if (activeSearch.value) {
@@ -42,13 +42,13 @@ function clearSearch() {
   }
 }
 
-function previousPage() {
+function previousPage(): void {
   if (ticketPage.value && ticketPage.value.page.number > 0) {
     loadTickets(ticketPage.value.page.number - 1)
   }
 }
 
-function nextPage() {
+function nextPage(): void {
   if (ticketPage.value && ticketPage.value.page.number < ticketPage.value.page.totalPages - 1) {
     loadTickets(ticketPage.value.page.number + 1)
   }
