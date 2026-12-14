@@ -4,6 +4,7 @@ import type {
   AgentTicketResponse,
   AgentMessageRequest,
   AgentMessageResponse,
+  AssignableAgentResponse,
 } from '@/types/ticket'
 import type { PageResponse } from '@/types/page'
 import type { CsrfToken } from '@/types/auth'
@@ -82,5 +83,38 @@ export async function changeStatus(
 
   if (!response.ok) {
     throw new Error('Unable to change ticket status.')
+  }
+}
+
+export async function fetchAssignableAgents(): Promise<AssignableAgentResponse[]> {
+  const response = await fetch('/api/agent/assignable-agents')
+
+  if (!response.ok) {
+    throw new Error('Unable to retrieve assignable agents.')
+  }
+
+  return response.json()
+}
+
+export async function assignAgent(
+  ticketId: number,
+  targetAgentId: number | null,
+  csrfToken: CsrfToken,
+): Promise<void> {
+  const params = new URLSearchParams()
+
+  if (targetAgentId !== null) {
+    params.set('targetAgentId', String(targetAgentId))
+  }
+
+  const response = await fetch(`/api/agent/tickets/${ticketId}/assigned-agent?${params}`, {
+    method: 'PATCH',
+    headers: {
+      [csrfToken.headerName]: csrfToken.token,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to update assigned agent.')
   }
 }

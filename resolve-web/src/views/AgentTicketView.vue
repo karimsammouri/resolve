@@ -1,9 +1,20 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { fetchTicket, addMessage, changeStatus } from '@/api/agent'
+import {
+  fetchTicket,
+  addMessage,
+  changeStatus,
+  fetchAssignableAgents,
+  assignAgent,
+} from '@/api/agent'
 import { useAuth } from '@/composables/useAuth'
-import type { TicketStatus, AgentTicketResponse, AgentMessageRequest } from '@/types/ticket'
+import type {
+  TicketStatus,
+  AgentTicketResponse,
+  AgentMessageRequest,
+  AssignableAgentResponse,
+} from '@/types/ticket'
 
 const route = useRoute()
 const { getCsrfToken } = useAuth()
@@ -28,13 +39,27 @@ const targetStatus = ref<TicketStatus>('OPEN')
 const isChangingStatus = ref(false)
 const statusErrorMessage = ref('')
 
+const assignableAgents = ref<AssignableAgentResponse[]>([])
+const isLoadingAgents = ref(true)
+const loadAgentsErrorMessage = ref('')
+
+const targetAgentId = ref<number | null>(null)
+const isAssigningAgent = ref(false)
+const assignmentErrorMessage = ref('')
+
+const isMutating = computed(
+  () => isSubmitting.value || isChangingStatus.value || isAssigningAgent.value,
+)
+
 async function loadTicket(): Promise<void> {
   isLoading.value = true
   errorMessage.value = ''
 
   try {
     ticket.value = await fetchTicket(ticketId)
+
     targetStatus.value = ticket.value.status
+    targetAgentId.value = ticket.value.assignedAgentId
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
@@ -44,8 +69,7 @@ async function loadTicket(): Promise<void> {
 
 async function submitMessage(): Promise<void> {
   if (
-    isSubmitting.value ||
-    isChangingStatus.value ||
+    isMutating.value ||
     isLoading.value ||
     !ticket.value ||
     ticket.value.status === 'ARCHIVED' ||
@@ -76,8 +100,7 @@ async function submitMessage(): Promise<void> {
 
 async function submitStatusChange(): Promise<void> {
   if (
-    isChangingStatus.value ||
-    isSubmitting.value ||
+    isMutating.value ||
     isLoading.value ||
     !ticket.value ||
     targetStatus.value === ticket.value.status
@@ -102,6 +125,49 @@ async function submitStatusChange(): Promise<void> {
   }
 }
 
+async function loadAssignableAgents(): Promise<void> {
+  isLoadingAgents.value = true
+  loadAgentsErrorMessage.value = ''
+
+  try {
+    assignableAgents.value = await fetchAssignableAgents()
+  } catch (error) {
+    loadAgentsErrorMessage.value =
+      error instanceof Error ? error.message : 'An unexpected error occurred'
+  } finally {
+    isLoadingAgents.value = false
+  }
+}
+
+async function submitAssignmentChange(): Promise<void> {
+  if (
+    isMutating.value ||
+    isLoading.value ||
+    isLoadingAgents.value ||
+    loadAgentsErrorMessage.value ||
+    !ticket.value ||
+    targetAgentId.value === ticket.value.assignedAgentId
+  ) {
+    return
+  }
+
+  isAssigningAgent.value = true
+  assignmentErrorMessage.value = ''
+
+  try {
+    const csrfToken = await getCsrfToken()
+
+    await assignAgent(ticket.value.ticketId, targetAgentId.value, csrfToken)
+
+    await loadTicket()
+  } catch (error) {
+    assignmentErrorMessage.value =
+      error instanceof Error ? error.message : 'An unexpected error occurred.'
+  } finally {
+    isAssigningAgent.value = false
+  }
+}
+
 function formatEnum(value: string): string {
   return value.replaceAll('_', ' ')
 }
@@ -112,6 +178,7 @@ function formatDateTime(dateTime: string): string {
 
 onMounted(() => {
   loadTicket()
+  loadAssignableAgents()
 })
 </script>
 
@@ -134,7 +201,7 @@ onMounted(() => {
 
       <section>
         <form v-on:submit.prevent="submitStatusChange">
-          <fieldset v-bind:disabled="isChangingStatus || isSubmitting || isLoading">
+          <fieldset v-bind:disabled="isMutating || isLoading">
             <label for="ticketStatus">Status: </label>
 
             <select id="ticketStatus" v-model="targetStatus">
@@ -154,7 +221,50 @@ onMounted(() => {
         </form>
         <p>Customer: {{ ticket.customerName }}</p>
         <p>Email: {{ ticket.customerEmail }}</p>
-        <p>Assigned agent: {{ ticket.assignedAgentName ?? 'None' }}</p>
+        <form v-on:submit.prevent="submitAssignmentChange">
+          <fieldset
+            v-bind:disabled="isMutating || isLoading || isLoadingAgents || !!loadAgentsErrorMessage"
+          >
+            <label for="assignedAgent">Assigned Agent: </label>
+
+            <select id="assignedAgent" v-model="targetAgentId">
+              <option v-bind:value="null">None</option>
+
+              <option
+                v-for="agent in assignableAgents"
+                v-bind:key="agent.userId"
+                v-bind:value="agent.userId"
+              >
+                {{ agent.name }}
+              </option>
+
+              <option
+                v-if="
+                  ticket.assignedAgentId !== null &&
+                  !assignableAgents.some((agent) => agent.userId === ticket?.assignedAgentId)
+                "
+                v-bind:value="ticket.assignedAgentId"
+                disabled
+              >
+                {{ ticket.assignedAgentName }} (Unavailable)
+              </option>
+            </select>
+
+            <button type="submit" v-bind:disabled="targetAgentId === ticket.assignedAgentId">
+              {{ isAssigningAgent ? 'Updating...' : 'Update Assignee' }}
+            </button>
+
+            <p v-if="isLoadingAgents">Loading agents...</p>
+
+            <p v-if="loadAgentsErrorMessage" role="alert">
+              {{ loadAgentsErrorMessage }}
+            </p>
+
+            <p v-if="assignmentErrorMessage" role="alert">
+              {{ assignmentErrorMessage }}
+            </p>
+          </fieldset>
+        </form>
         <p>Created: {{ formatDateTime(ticket.createdAt) }}</p>
         <p>Updated: {{ formatDateTime(ticket.updatedAt) }}</p>
       </section>
@@ -184,7 +294,7 @@ onMounted(() => {
         <h3>Add Message</h3>
 
         <form v-on:submit.prevent="submitMessage">
-          <fieldset v-bind:disabled="isSubmitting || isChangingStatus || isLoading">
+          <fieldset v-bind:disabled="isMutating || isLoading">
             <div>
               <label for="messageBody">Message</label>
               <textarea id="messageBody" v-model="messageForm.body" rows="5" required />

@@ -48,6 +48,7 @@ export interface AgentTicketResponse {
   status: TicketStatus
   customerName: string
   customerEmail: string
+  assignedAgentId: number | null
   assignedAgentName: string | null
   createdAt: string
   updatedAt: string
@@ -66,4 +67,9 @@ export interface AgentMessageResponse {
   body: string
   isInternalNote: boolean
   createdAt: string
+}
+
+export interface AssignableAgentResponse {
+  userId: number
+  name: string
 }
