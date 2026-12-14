@@ -13,6 +13,7 @@ public record AgentTicketResponse(
         String customerEmail,
         Long assignedAgentId,
         String assignedAgentName,
+        boolean hasUnreadCustomerMessage,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         List<AgentMessageResponse> messages

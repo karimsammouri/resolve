@@ -7,6 +7,7 @@ import {
   changeStatus,
   fetchAssignableAgents,
   assignAgent,
+  markAsRead,
 } from '@/api/agent'
 import { useAuth } from '@/composables/useAuth'
 import type {
@@ -60,6 +61,8 @@ async function loadTicket(): Promise<void> {
 
     targetStatus.value = ticket.value.status
     targetAgentId.value = ticket.value.assignedAgentId
+
+    await markTicketAsRead()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
@@ -133,7 +136,7 @@ async function loadAssignableAgents(): Promise<void> {
     assignableAgents.value = await fetchAssignableAgents()
   } catch (error) {
     loadAgentsErrorMessage.value =
-      error instanceof Error ? error.message : 'An unexpected error occurred'
+      error instanceof Error ? error.message : 'An unexpected error .'
   } finally {
     isLoadingAgents.value = false
   }
@@ -165,6 +168,22 @@ async function submitAssignmentChange(): Promise<void> {
       error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
     isAssigningAgent.value = false
+  }
+}
+
+async function markTicketAsRead(): Promise<void> {
+  if (!ticket.value?.hasUnreadCustomerMessage) {
+    return
+  }
+
+  try {
+    const csrfToken = await getCsrfToken()
+
+    await markAsRead(ticket.value.ticketId, csrfToken)
+
+    ticket.value.hasUnreadCustomerMessage = false
+  } catch (error) {
+    console.error('Unable to mark ticket as read.', error)
   }
 }
 

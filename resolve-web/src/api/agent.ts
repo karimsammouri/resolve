@@ -118,3 +118,16 @@ export async function assignAgent(
     throw new Error('Unable to update assigned agent.')
   }
 }
+
+export async function markAsRead(ticketId: number, csrfToken: CsrfToken): Promise<void> {
+  const response = await fetch(`/api/agent/tickets/${ticketId}/read`, {
+    method: 'PATCH',
+    headers: {
+      [csrfToken.headerName]: csrfToken.token,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to mark ticket as read.')
+  }
+}

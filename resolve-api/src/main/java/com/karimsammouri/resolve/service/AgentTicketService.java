@@ -93,6 +93,7 @@ public class AgentTicketService {
                         ticket.getAssignedAgent().getId() : null,
                 ticket.getAssignedAgent() != null ?
                         ticket.getAssignedAgent().getName() : null,
+                ticket.hasUnreadCustomerMessage(),
                 ticket.getCreatedAt(),
                 ticket.getUpdatedAt(),
                 messageResponses);
@@ -271,6 +272,8 @@ public class AgentTicketService {
 
         if (ticket.hasUnreadCustomerMessage()) {
             ticket.setHasUnreadCustomerMessage(false);
+
+            ticketCacheService.evictAfterCommit(organizationId, ticketId);
         }
     }
 }

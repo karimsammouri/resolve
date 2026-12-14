@@ -50,6 +50,7 @@ export interface AgentTicketResponse {
   customerEmail: string
   assignedAgentId: number | null
   assignedAgentName: string | null
+  hasUnreadCustomerMessage: boolean
   createdAt: string
   updatedAt: string
   messages: AgentMessageResponse[]

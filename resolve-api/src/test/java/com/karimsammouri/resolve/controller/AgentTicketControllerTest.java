@@ -80,6 +80,7 @@ public class AgentTicketControllerTest {
                 "john@example.com",
                 null,
                 null,
+                true,
                 LocalDateTime.of(2026, 11, 7, 10, 0),
                 LocalDateTime.of(2026, 11, 7, 10, 0),
                 List.of(messageResponse));
