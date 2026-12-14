@@ -46,7 +46,7 @@ public class AgentDocumentService {
     }
 
     @Transactional
-    public KnowledgeDocumentResponse uploadDocument(Long userId,
+    public KnowledgeDocumentSummaryResponse uploadDocument(Long userId,
                                                     Long organizationId,
                                                     String uploaderName,
                                                     MultipartFile file) {
@@ -118,10 +118,9 @@ public class AgentDocumentService {
         // Index document in Qdrant
         knowledgeBaseService.indexDocument(document);
 
-        return new KnowledgeDocumentResponse(
+        return new KnowledgeDocumentSummaryResponse(
                 document.getId(),
                 filename,
-                content,
                 userId,
                 uploaderName,
                 document.getCreatedAt());
