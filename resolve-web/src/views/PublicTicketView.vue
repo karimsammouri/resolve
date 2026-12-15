@@ -103,9 +103,9 @@ onMounted(() => {
   <main>
     <p v-if="isLoading">Loading ticket...</p>
 
-    <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
+    <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
 
-    <div v-else-if="ticket">
+    <div v-if="ticket">
       <h1>Ticket #{{ ticket.ticketId }}</h1>
 
       <h2>

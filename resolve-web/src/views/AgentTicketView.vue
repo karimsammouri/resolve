@@ -136,7 +136,7 @@ async function loadAssignableAgents(): Promise<void> {
     assignableAgents.value = await fetchAssignableAgents()
   } catch (error) {
     loadAgentsErrorMessage.value =
-      error instanceof Error ? error.message : 'An unexpected error .'
+      error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
     isLoadingAgents.value = false
   }
@@ -207,11 +207,11 @@ onMounted(() => {
 
     <p v-if="isLoading && !ticket">Loading ticket...</p>
 
-    <p v-else-if="errorMessage" role="alert">
+    <p v-if="errorMessage" role="alert">
       {{ errorMessage }}
     </p>
 
-    <div v-else-if="ticket">
+    <div v-if="ticket">
       <h2>Ticket #{{ ticket.ticketId }}</h2>
 
       <h3>

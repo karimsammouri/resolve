@@ -6,6 +6,7 @@ import type {
   AgentMessageResponse,
   AssignableAgentResponse,
 } from '@/types/ticket'
+import type { KnowledgeDocumentSummaryResponse } from '@/types/document'
 import type { PageResponse } from '@/types/page'
 import type { CsrfToken } from '@/types/auth'
 
@@ -130,4 +131,22 @@ export async function markAsRead(ticketId: number, csrfToken: CsrfToken): Promis
   if (!response.ok) {
     throw new Error('Unable to mark ticket as read.')
   }
+}
+
+export async function fetchDocuments(
+  page: number,
+  size: number = 20,
+): Promise<PageResponse<KnowledgeDocumentSummaryResponse>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  })
+
+  const response = await fetch(`/api/agent/documents?${params}`)
+
+  if (!response.ok) {
+    throw new Error('Unable to retrieve documents.')
+  }
+
+  return response.json()
 }

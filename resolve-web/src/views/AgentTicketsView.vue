@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { fetchTickets } from '@/api/agent'
 import type { AgentTicketSummaryResponse } from '@/types/ticket'
 import type { PageResponse } from '@/types/page'
@@ -90,11 +90,11 @@ onMounted(() => {
 
     <p v-if="isLoading">Loading tickets...</p>
 
-    <p v-else-if="errorMessage" role="alert">
+    <p v-if="errorMessage" role="alert">
       {{ errorMessage }}
     </p>
 
-    <div v-else-if="ticketPage">
+    <div v-if="ticketPage">
       <p>Total tickets: {{ ticketPage.page.totalElements }}</p>
 
       <p v-if="ticketPage.content.length === 0">No tickets found.</p>
@@ -139,7 +139,7 @@ onMounted(() => {
       <div v-if="ticketPage.page.totalPages > 0">
         <button
           type="button"
-          v-bind:disabled="ticketPage.page.number === 0"
+          v-bind:disabled="isLoading || ticketPage.page.number === 0"
           v-on:click="previousPage"
         >
           Previous
@@ -149,7 +149,7 @@ onMounted(() => {
 
         <button
           type="button"
-          v-bind:disabled="ticketPage.page.number >= ticketPage.page.totalPages - 1"
+          v-bind:disabled="isLoading || ticketPage.page.number >= ticketPage.page.totalPages - 1"
           v-on:click="nextPage"
         >
           Next

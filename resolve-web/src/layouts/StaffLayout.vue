@@ -35,6 +35,8 @@ async function submitLogout(): Promise<void> {
 
     <nav>
       <RouterLink v-bind:to="{ name: 'agent-tickets-view' }"> Tickets </RouterLink>
+
+      <RouterLink v-bind:to="{ name: 'agent-documents-view' }"> Documents </RouterLink>
     </nav>
 
     <div v-if="user">
