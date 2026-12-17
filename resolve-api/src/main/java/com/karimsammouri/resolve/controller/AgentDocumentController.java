@@ -26,7 +26,7 @@ public class AgentDocumentController {
     @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public KnowledgeDocumentSummaryResponse uploadDocument(@RequestParam MultipartFile file,
-                                                    @AuthenticationPrincipal ResolveUserDetails principal) {
+                                                           @AuthenticationPrincipal ResolveUserDetails principal) {
         return agentDocumentService.uploadDocument(
                 principal.getId(),
                 principal.getOrganizationId(),

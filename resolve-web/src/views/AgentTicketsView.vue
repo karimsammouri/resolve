@@ -6,17 +6,13 @@ import type { PageResponse } from '@/types/page'
 
 const ticketPage = ref<PageResponse<AgentTicketSummaryResponse> | null>(null)
 
+const isLoading = ref(true)
+const errorMessage = ref('')
+
 const searchInput = ref('')
 const activeSearch = ref('')
 
-const isLoading = ref(false)
-const errorMessage = ref('')
-
 async function loadTickets(page: number = 0, search: string = activeSearch.value): Promise<void> {
-  if (isLoading.value) {
-    return
-  }
-
   isLoading.value = true
   errorMessage.value = ''
 
@@ -30,18 +26,6 @@ async function loadTickets(page: number = 0, search: string = activeSearch.value
   }
 }
 
-function submitSearch(): void {
-  loadTickets(0, searchInput.value.trim())
-}
-
-function clearSearch(): void {
-  searchInput.value = ''
-
-  if (activeSearch.value) {
-    loadTickets(0, '')
-  }
-}
-
 function previousPage(): void {
   if (ticketPage.value && ticketPage.value.page.number > 0) {
     loadTickets(ticketPage.value.page.number - 1)
@@ -51,6 +35,18 @@ function previousPage(): void {
 function nextPage(): void {
   if (ticketPage.value && ticketPage.value.page.number < ticketPage.value.page.totalPages - 1) {
     loadTickets(ticketPage.value.page.number + 1)
+  }
+}
+
+function submitSearch(): void {
+  loadTickets(0, searchInput.value.trim())
+}
+
+function clearSearch(): void {
+  searchInput.value = ''
+
+  if (activeSearch.value) {
+    loadTickets(0, '')
   }
 }
 
@@ -81,8 +77,14 @@ onMounted(() => {
           maxlength="100"
         />
 
-        <button type="submit">Search</button>
-        <button type="button" v-on:click="clearSearch">Clear</button>
+        <button type="submit" v-bind:disabled="!searchInput.trim()">Search</button>
+        <button
+          type="button"
+          v-bind:disabled="!searchInput.trim() && !activeSearch"
+          v-on:click="clearSearch"
+        >
+          Clear
+        </button>
       </fieldset>
     </form>
 

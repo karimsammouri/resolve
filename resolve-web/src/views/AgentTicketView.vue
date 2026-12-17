@@ -73,7 +73,6 @@ async function loadTicket(): Promise<void> {
 async function submitMessage(): Promise<void> {
   if (
     isMutating.value ||
-    isLoading.value ||
     !ticket.value ||
     ticket.value.status === 'ARCHIVED' ||
     !messageForm.body.trim()
@@ -102,12 +101,7 @@ async function submitMessage(): Promise<void> {
 }
 
 async function submitStatusChange(): Promise<void> {
-  if (
-    isMutating.value ||
-    isLoading.value ||
-    !ticket.value ||
-    targetStatus.value === ticket.value.status
-  ) {
+  if (isMutating.value || !ticket.value || targetStatus.value === ticket.value.status) {
     return
   }
 
@@ -145,7 +139,6 @@ async function loadAssignableAgents(): Promise<void> {
 async function submitAssignmentChange(): Promise<void> {
   if (
     isMutating.value ||
-    isLoading.value ||
     isLoadingAgents.value ||
     loadAgentsErrorMessage.value ||
     !ticket.value ||
@@ -220,7 +213,7 @@ onMounted(() => {
 
       <section>
         <form v-on:submit.prevent="submitStatusChange">
-          <fieldset v-bind:disabled="isMutating || isLoading">
+          <fieldset v-bind:disabled="isMutating">
             <label for="ticketStatus">Status: </label>
 
             <select id="ticketStatus" v-model="targetStatus">
@@ -241,9 +234,7 @@ onMounted(() => {
         <p>Customer: {{ ticket.customerName }}</p>
         <p>Email: {{ ticket.customerEmail }}</p>
         <form v-on:submit.prevent="submitAssignmentChange">
-          <fieldset
-            v-bind:disabled="isMutating || isLoading || isLoadingAgents || !!loadAgentsErrorMessage"
-          >
+          <fieldset v-bind:disabled="isMutating || isLoadingAgents || !!loadAgentsErrorMessage">
             <label for="assignedAgent">Assigned Agent: </label>
 
             <select id="assignedAgent" v-model="targetAgentId">
@@ -313,7 +304,7 @@ onMounted(() => {
         <h3>Add Message</h3>
 
         <form v-on:submit.prevent="submitMessage">
-          <fieldset v-bind:disabled="isMutating || isLoading">
+          <fieldset v-bind:disabled="isMutating">
             <div>
               <label for="messageBody">Message</label>
               <textarea id="messageBody" v-model="messageForm.body" rows="5" required />

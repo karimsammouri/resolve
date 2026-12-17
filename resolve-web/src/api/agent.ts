@@ -150,3 +150,25 @@ export async function fetchDocuments(
 
   return response.json()
 }
+
+export async function uploadDocument(
+  file: File,
+  csrfToken: CsrfToken,
+): Promise<KnowledgeDocumentSummaryResponse> {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await fetch('/api/agent/documents', {
+    method: 'POST',
+    headers: {
+      [csrfToken.headerName]: csrfToken.token,
+    },
+    body: formData,
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to upload document.')
+  }
+
+  return response.json()
+}
