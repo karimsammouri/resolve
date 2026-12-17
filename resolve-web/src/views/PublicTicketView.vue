@@ -146,9 +146,7 @@ onMounted(() => {
               {{ isSubmitting ? 'Sending...' : 'Send Message' }}
             </button>
 
-            <p v-if="submitErrorMessage" role="alert">
-              {{ submitErrorMessage }}
-            </p>
+            <p v-if="submitErrorMessage" role="alert">{{ submitErrorMessage }}</p>
           </fieldset>
         </form>
       </section>

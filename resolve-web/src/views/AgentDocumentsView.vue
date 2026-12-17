@@ -149,9 +149,7 @@ onMounted(() => {
             {{ isUploading ? 'Uploading...' : 'Upload' }}
           </button>
 
-          <p v-if="uploadErrorMessage" role="alert">
-            {{ uploadErrorMessage }}
-          </p>
+          <p v-if="uploadErrorMessage" role="alert">{{ uploadErrorMessage }}</p>
         </fieldset>
       </form>
     </section>
@@ -162,9 +160,7 @@ onMounted(() => {
 
     <p v-if="isLoading">Loading documents...</p>
 
-    <p v-if="errorMessage" role="alert">
-      {{ errorMessage }}
-    </p>
+    <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
 
     <div v-if="documentPage">
       <p>Total documents: {{ documentPage.page.totalElements }}</p>

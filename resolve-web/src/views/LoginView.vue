@@ -61,9 +61,7 @@ async function submitLogin(): Promise<void> {
 
         <button type="submit">{{ isSubmitting ? 'Logging In...' : 'Log In' }}</button>
 
-        <p v-if="errorMessage" role="alert">
-          {{ errorMessage }}
-        </p>
+        <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
       </fieldset>
     </form>
   </main>

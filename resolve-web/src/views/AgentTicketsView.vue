@@ -91,9 +91,7 @@ onMounted(() => {
 
     <p v-if="isLoading">Loading tickets...</p>
 
-    <p v-if="errorMessage" role="alert">
-      {{ errorMessage }}
-    </p>
+    <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
 
     <div v-if="ticketPage">
       <p>Total tickets: {{ ticketPage.page.totalElements }}</p>

@@ -88,9 +88,7 @@ async function submitTicket(): Promise<void> {
           {{ isSubmitting ? 'Submitting...' : 'Submit Ticket' }}
         </button>
 
-        <p v-if="errorMessage" role="alert">
-          {{ errorMessage }}
-        </p>
+        <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
       </fieldset>
     </form>
   </main>

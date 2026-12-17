@@ -220,9 +220,7 @@ onMounted(() => {
               {{ isChangingStatus ? 'Updating...' : 'Update Status' }}
             </button>
 
-            <p v-if="statusErrorMessage" role="alert">
-              {{ statusErrorMessage }}
-            </p>
+            <p v-if="statusErrorMessage" role="alert">{{ statusErrorMessage }}</p>
           </fieldset>
         </form>
         <p>Customer: {{ ticket.customerName }}</p>
@@ -260,13 +258,9 @@ onMounted(() => {
 
             <p v-if="isLoadingAgents">Loading agents...</p>
 
-            <p v-if="loadAgentsErrorMessage" role="alert">
-              {{ loadAgentsErrorMessage }}
-            </p>
+            <p v-if="loadAgentsErrorMessage" role="alert">{{ loadAgentsErrorMessage }}</p>
 
-            <p v-if="assignmentErrorMessage" role="alert">
-              {{ assignmentErrorMessage }}
-            </p>
+            <p v-if="assignmentErrorMessage" role="alert">{{ assignmentErrorMessage }}</p>
           </fieldset>
         </form>
         <p>Created: {{ formatDateTime(ticket.createdAt) }}</p>
@@ -325,9 +319,7 @@ onMounted(() => {
               }}
             </button>
 
-            <p v-if="submitErrorMessage" role="alert">
-              {{ submitErrorMessage }}
-            </p>
+            <p v-if="submitErrorMessage" role="alert">{{ submitErrorMessage }}</p>
           </fieldset>
         </form>
       </section>

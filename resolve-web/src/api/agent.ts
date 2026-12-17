@@ -186,3 +186,16 @@ export async function uploadDocument(
 
   return response.json()
 }
+
+export async function deleteDocument(documentId: number, csrfToken: CsrfToken): Promise<void> {
+  const response = await fetch(`/api/agent/documents/${documentId}`, {
+    method: 'DELETE',
+    headers: {
+      [csrfToken.headerName]: csrfToken.token,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error('Unable to delete document.')
+  }
+}
