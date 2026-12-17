@@ -6,7 +6,7 @@ import type {
   AgentMessageResponse,
   AssignableAgentResponse,
 } from '@/types/ticket'
-import type { KnowledgeDocumentSummaryResponse } from '@/types/document'
+import type { KnowledgeDocumentResponse, KnowledgeDocumentSummaryResponse } from '@/types/document'
 import type { PageResponse } from '@/types/page'
 import type { CsrfToken } from '@/types/auth'
 
@@ -33,8 +33,8 @@ export async function fetchTickets(
   return response.json()
 }
 
-export async function fetchTicket(ticketId: string): Promise<AgentTicketResponse> {
-  const response = await fetch(`/api/agent/tickets/${encodeURIComponent(ticketId)}`)
+export async function fetchTicket(ticketId: number): Promise<AgentTicketResponse> {
+  const response = await fetch(`/api/agent/tickets/${ticketId}`)
 
   if (response.status === 404) {
     throw new Error('Ticket not found.')
@@ -146,6 +146,20 @@ export async function fetchDocuments(
 
   if (!response.ok) {
     throw new Error('Unable to retrieve documents.')
+  }
+
+  return response.json()
+}
+
+export async function fetchDocument(documentId: number): Promise<KnowledgeDocumentResponse> {
+  const response = await fetch(`/api/agent/documents/${documentId}`)
+
+  if (response.status === 404) {
+    throw new Error('Document not found.')
+  }
+
+  if (!response.ok) {
+    throw new Error('Unable to retrieve document.')
   }
 
   return response.json()

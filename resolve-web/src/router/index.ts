@@ -7,6 +7,7 @@ import StaffLayout from '@/layouts/StaffLayout.vue'
 import AgentTicketsView from '@/views/AgentTicketsView.vue'
 import AgentTicketView from '@/views/AgentTicketView.vue'
 import AgentDocumentsView from '@/views/AgentDocumentsView.vue'
+import AgentDocumentView from '@/views/AgentDocumentView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -50,6 +51,11 @@ const router = createRouter({
           path: 'agent/documents',
           name: 'agent-documents-view',
           component: AgentDocumentsView,
+        },
+        {
+          path: 'agent/documents/:documentId',
+          name: 'agent-document-view',
+          component: AgentDocumentView,
         },
       ],
     },

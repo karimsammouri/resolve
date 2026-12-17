@@ -184,7 +184,16 @@ onMounted(() => {
         <tbody>
           <tr v-for="document in documentPage.content" v-bind:key="document.id">
             <td>{{ document.id }}</td>
-            <td>{{ document.filename }}</td>
+            <td>
+              <RouterLink
+                v-bind:to="{
+                  name: 'agent-document-view',
+                  params: { documentId: document.id },
+                }"
+              >
+                {{ document.filename }}
+              </RouterLink>
+            </td>
             <td>{{ document.uploadedByName }}</td>
             <td>{{ formatDateTime(document.createdAt) }}</td>
           </tr>

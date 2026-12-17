@@ -4,8 +4,7 @@ import { useRoute } from 'vue-router'
 import type { ViewTicketResponse, ViewMessageResponse, AddMessageRequest } from '@/types/ticket'
 
 const route = useRoute()
-
-const ticketId = route.params.ticketId as string
+const ticketId = Number(route.params.ticketId)
 const token = route.query.token
 
 const ticket = ref<ViewTicketResponse | null>(null)
@@ -26,7 +25,7 @@ async function loadTicket(): Promise<void> {
     }
 
     const response = await fetch(
-      `/api/public/tickets/${encodeURIComponent(ticketId)}?token=${encodeURIComponent(token)}`,
+      `/api/public/tickets/${ticketId}?token=${encodeURIComponent(token)}`,
     )
 
     if (!response.ok) {
@@ -59,7 +58,7 @@ async function submitMessage(): Promise<void> {
     }
 
     const response = await fetch(
-      `/api/public/tickets/${encodeURIComponent(ticketId)}/messages?token=${encodeURIComponent(token)}`,
+      `/api/public/tickets/${ticketId}/messages?token=${encodeURIComponent(token)}`,
       {
         method: 'POST',
         headers: {

@@ -17,10 +17,9 @@ import type {
   AssignableAgentResponse,
 } from '@/types/ticket'
 
-const route = useRoute()
 const { getCsrfToken } = useAuth()
-
-const ticketId = route.params.ticketId as string
+const route = useRoute()
+const ticketId = Number(route.params.ticketId)
 
 const ticket = ref<AgentTicketResponse | null>(null)
 const isLoading = ref(true)
@@ -30,12 +29,10 @@ const messageForm = reactive<AgentMessageRequest>({
   body: '',
   isInternalNote: false,
 })
-
 const isSubmitting = ref(false)
 const submitErrorMessage = ref('')
 
 const ticketStatuses: TicketStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'ARCHIVED']
-
 const targetStatus = ref<TicketStatus>('OPEN')
 const isChangingStatus = ref(false)
 const statusErrorMessage = ref('')
@@ -43,7 +40,6 @@ const statusErrorMessage = ref('')
 const assignableAgents = ref<AssignableAgentResponse[]>([])
 const isLoadingAgents = ref(true)
 const loadAgentsErrorMessage = ref('')
-
 const targetAgentId = ref<number | null>(null)
 const isAssigningAgent = ref(false)
 const assignmentErrorMessage = ref('')
@@ -196,13 +192,11 @@ onMounted(() => {
 
 <template>
   <main>
-    <RouterLink v-bind:to="{ name: 'agent-tickets-view' }"> Back to tickets </RouterLink>
+    <RouterLink v-bind:to="{ name: 'agent-tickets-view' }">Back to tickets</RouterLink>
 
     <p v-if="isLoading && !ticket">Loading ticket...</p>
 
-    <p v-if="errorMessage" role="alert">
-      {{ errorMessage }}
-    </p>
+    <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
 
     <div v-if="ticket">
       <h2>Ticket #{{ ticket.ticketId }}</h2>

@@ -11,7 +11,6 @@ const form = reactive<LoginRequest>({
   email: '',
   password: '',
 })
-
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 

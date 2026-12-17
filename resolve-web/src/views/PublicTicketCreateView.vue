@@ -11,7 +11,6 @@ const form = reactive<CreateTicketRequest>({
   messageSubject: '',
   messageBody: '',
 })
-
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 

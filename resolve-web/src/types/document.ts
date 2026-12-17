@@ -5,3 +5,7 @@ export interface KnowledgeDocumentSummaryResponse {
   uploadedByName: string
   createdAt: string
 }
+
+export interface KnowledgeDocumentResponse extends KnowledgeDocumentSummaryResponse {
+  content: string
+}

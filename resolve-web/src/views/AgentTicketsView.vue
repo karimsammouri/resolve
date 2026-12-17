@@ -5,7 +5,6 @@ import type { AgentTicketSummaryResponse } from '@/types/ticket'
 import type { PageResponse } from '@/types/page'
 
 const ticketPage = ref<PageResponse<AgentTicketSummaryResponse> | null>(null)
-
 const isLoading = ref(true)
 const errorMessage = ref('')
 
