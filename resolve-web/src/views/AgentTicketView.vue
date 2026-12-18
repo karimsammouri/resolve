@@ -10,6 +10,7 @@ import {
   markAsRead,
 } from '@/api/agent'
 import { useAuth } from '@/composables/useAuth'
+import { formatDateTime, formatEnum } from '@/utils/format'
 import type {
   TicketStatus,
   AgentTicketResponse,
@@ -174,14 +175,6 @@ async function markTicketAsRead(): Promise<void> {
   } catch (error) {
     console.error('Unable to mark ticket as read.', error)
   }
-}
-
-function formatEnum(value: string): string {
-  return value.replaceAll('_', ' ')
-}
-
-function formatDateTime(dateTime: string): string {
-  return new Date(dateTime).toLocaleString()
 }
 
 onMounted(() => {

@@ -2,6 +2,8 @@
 import { ref, onMounted } from 'vue'
 import { fetchDocuments, uploadDocument } from '@/api/agent'
 import { useAuth } from '@/composables/useAuth'
+import { formatDateTime } from '@/utils/format'
+import PaginationControls from '@/components/PaginationControls.vue'
 import type { KnowledgeDocumentSummaryResponse } from '@/types/document'
 import type { PageResponse } from '@/types/page'
 
@@ -30,21 +32,6 @@ async function loadDocuments(page: number = 0): Promise<void> {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
     isLoading.value = false
-  }
-}
-
-function previousPage(): void {
-  if (documentPage.value && documentPage.value.page.number > 0) {
-    loadDocuments(documentPage.value.page.number - 1)
-  }
-}
-
-function nextPage(): void {
-  if (
-    documentPage.value &&
-    documentPage.value.page.number < documentPage.value.page.totalPages - 1
-  ) {
-    loadDocuments(documentPage.value.page.number + 1)
   }
 }
 
@@ -110,10 +97,6 @@ function validateFile(file: File): void {
   if (!lowerFilename.endsWith('.txt') && !lowerFilename.endsWith('.md')) {
     throw new Error('Only .txt and .md files are supported.')
   }
-}
-
-function formatDateTime(dateTime: string): string {
-  return new Date(dateTime).toLocaleString()
 }
 
 onMounted(() => {
@@ -196,27 +179,11 @@ onMounted(() => {
         </tbody>
       </table>
 
-      <div v-if="documentPage.page.totalPages > 0">
-        <button
-          type="button"
-          v-bind:disabled="isLoading || documentPage.page.number === 0"
-          v-on:click="previousPage"
-        >
-          Previous
-        </button>
-
-        <span> Page {{ documentPage.page.number + 1 }} of {{ documentPage.page.totalPages }} </span>
-
-        <button
-          type="button"
-          v-bind:disabled="
-            isLoading || documentPage.page.number >= documentPage.page.totalPages - 1
-          "
-          v-on:click="nextPage"
-        >
-          Next
-        </button>
-      </div>
+      <PaginationControls
+        v-bind:page="documentPage.page"
+        v-bind:disabled="isLoading || isUploading"
+        v-on:page-change="loadDocuments"
+      />
     </div>
   </main>
 </template>

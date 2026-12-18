@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchTicket, addMessage } from '@/api/public'
+import { formatDateTime, formatEnum } from '@/utils/format'
 import type { ViewTicketResponse } from '@/types/ticket'
 
 const route = useRoute()
@@ -59,14 +60,6 @@ async function submitMessage(): Promise<void> {
   } finally {
     isSubmitting.value = false
   }
-}
-
-function formatEnum(value: string): string {
-  return value.replaceAll('_', ' ')
-}
-
-function formatDateTime(dateTime: string): string {
-  return new Date(dateTime).toLocaleString()
 }
 
 onMounted(() => {

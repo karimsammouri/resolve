@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchDocument, deleteDocument } from '@/api/agent'
 import { useAuth } from '@/composables/useAuth'
+import { formatDateTime } from '@/utils/format'
 import type { KnowledgeDocumentResponse } from '@/types/document'
 
 const { getCsrfToken } = useAuth()
@@ -58,10 +59,6 @@ async function submitDeletion(): Promise<void> {
   } finally {
     isDeleting.value = false
   }
-}
-
-function formatDateTime(dateTime: string): string {
-  return new Date(dateTime).toLocaleString()
 }
 
 onMounted(() => {

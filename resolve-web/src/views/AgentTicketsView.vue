@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { fetchTickets } from '@/api/agent'
+import { formatDateTime, formatEnum } from '@/utils/format'
+import PaginationControls from '@/components/PaginationControls.vue'
 import type { AgentTicketSummaryResponse } from '@/types/ticket'
 import type { PageResponse } from '@/types/page'
 
@@ -25,18 +27,6 @@ async function loadTickets(page: number = 0, search: string = activeSearch.value
   }
 }
 
-function previousPage(): void {
-  if (ticketPage.value && ticketPage.value.page.number > 0) {
-    loadTickets(ticketPage.value.page.number - 1)
-  }
-}
-
-function nextPage(): void {
-  if (ticketPage.value && ticketPage.value.page.number < ticketPage.value.page.totalPages - 1) {
-    loadTickets(ticketPage.value.page.number + 1)
-  }
-}
-
 function submitSearch(): void {
   loadTickets(0, searchInput.value.trim())
 }
@@ -47,14 +37,6 @@ function clearSearch(): void {
   if (activeSearch.value) {
     loadTickets(0, '')
   }
-}
-
-function formatEnum(value: string): string {
-  return value.replaceAll('_', ' ')
-}
-
-function formatDateTime(dateTime: string): string {
-  return new Date(dateTime).toLocaleString()
 }
 
 onMounted(() => {
@@ -135,25 +117,11 @@ onMounted(() => {
         </tbody>
       </table>
 
-      <div v-if="ticketPage.page.totalPages > 0">
-        <button
-          type="button"
-          v-bind:disabled="isLoading || ticketPage.page.number === 0"
-          v-on:click="previousPage"
-        >
-          Previous
-        </button>
-
-        <span> Page {{ ticketPage.page.number + 1 }} of {{ ticketPage.page.totalPages }} </span>
-
-        <button
-          type="button"
-          v-bind:disabled="isLoading || ticketPage.page.number >= ticketPage.page.totalPages - 1"
-          v-on:click="nextPage"
-        >
-          Next
-        </button>
-      </div>
+      <PaginationControls
+        v-bind:page="ticketPage.page"
+        v-bind:disabled="isLoading"
+        v-on:page-change="loadTickets"
+      />
     </div>
   </main>
 </template>
