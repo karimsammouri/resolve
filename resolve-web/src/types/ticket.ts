@@ -9,6 +9,13 @@ export interface CreateTicketRequest {
   messageBody: string
 }
 
+export interface CreateTicketResponse {
+  ticketId: number
+  subject: string
+  status: TicketStatus
+  createdAt: string
+}
+
 export interface ViewTicketResponse {
   ticketId: number
   subject: string

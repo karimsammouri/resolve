@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { createTicket } from '@/api/public'
 import type { CreateTicketRequest } from '@/types/ticket'
 
 const route = useRoute()
@@ -25,20 +26,7 @@ async function submitTicket(): Promise<void> {
   try {
     const organizationSlug = route.params.organizationSlug as string
 
-    const response = await fetch(
-      `/api/public/organizations/${encodeURIComponent(organizationSlug)}/tickets`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(form),
-      },
-    )
-
-    if (!response.ok) {
-      throw new Error('Unable to create ticket. Please try again.')
-    }
+    await createTicket(organizationSlug, form)
 
     alert(
       'Your support ticket has been created. You will receive an email shortly with a link to access your ticket.',

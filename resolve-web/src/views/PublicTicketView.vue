@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import type { ViewTicketResponse, ViewMessageResponse, AddMessageRequest } from '@/types/ticket'
+import { fetchTicket, addMessage } from '@/api/public'
+import type { ViewTicketResponse } from '@/types/ticket'
 
 const route = useRoute()
 const ticketId = Number(route.params.ticketId)
@@ -24,15 +25,7 @@ async function loadTicket(): Promise<void> {
       throw new Error('Invalid ticket access link.')
     }
 
-    const response = await fetch(
-      `/api/public/tickets/${ticketId}?token=${encodeURIComponent(token)}`,
-    )
-
-    if (!response.ok) {
-      throw new Error('Unable to access ticket. Please check your access link.')
-    }
-
-    ticket.value = await response.json()
+    ticket.value = await fetchTicket(ticketId, token)
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'An unexpected error occurred.'
   } finally {
@@ -53,26 +46,9 @@ async function submitMessage(): Promise<void> {
       throw new Error('Invalid ticket access link.')
     }
 
-    const request: AddMessageRequest = {
+    const newMessage = await addMessage(ticketId, token, {
       body: messageBody.value,
-    }
-
-    const response = await fetch(
-      `/api/public/tickets/${ticketId}/messages?token=${encodeURIComponent(token)}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(request),
-      },
-    )
-
-    if (!response.ok) {
-      throw new Error('Unable to send message. Please try again.')
-    }
-
-    const newMessage: ViewMessageResponse = await response.json()
+    })
 
     ticket.value.messages.push(newMessage)
 
