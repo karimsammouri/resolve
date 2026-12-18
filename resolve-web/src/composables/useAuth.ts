@@ -34,7 +34,7 @@ async function login(request: LoginRequest): Promise<void> {
 }
 
 async function logout(): Promise<void> {
-  const token = await getCsrfToken()
+  const token = await fetchCsrfToken()
   await logoutRequest(token)
 
   user.value = null

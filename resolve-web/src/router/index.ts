@@ -8,6 +8,7 @@ import AgentTicketsView from '@/views/AgentTicketsView.vue'
 import AgentTicketView from '@/views/AgentTicketView.vue'
 import AgentDocumentsView from '@/views/AgentDocumentsView.vue'
 import AgentDocumentView from '@/views/AgentDocumentView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,6 +39,10 @@ const router = createRouter({
       },
       children: [
         {
+          path: '',
+          redirect: { name: 'agent-tickets-view' },
+        },
+        {
           path: 'agent/tickets',
           name: 'agent-tickets-view',
           component: AgentTicketsView,
@@ -58,6 +63,11 @@ const router = createRouter({
           component: AgentDocumentView,
         },
       ],
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found-view',
+      component: NotFoundView,
     },
   ],
 })
